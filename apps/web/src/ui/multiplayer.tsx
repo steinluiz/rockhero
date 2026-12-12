@@ -577,7 +577,10 @@ export function Ranking({ mp, back }: { mp: Multiplayer; back: () => void }) {
     .sort((a, b) => b.score - a.score);
   return (
     <div id="mpResults" className="overlay">
-      <div className="panel small" data-local-score={mp.local?.stats.score}>
+      <div
+        className="panel small paper"
+        data-local-score={mp.local?.stats.score}
+      >
         <h2>
           {room.song
             ? `${room.song.title} · ${diffLabel(room.difficulty)}`
