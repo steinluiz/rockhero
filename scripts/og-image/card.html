@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Rock Hero share card</title>
+    <style>
+      @font-face {
+        font-family: Anton;
+        src: url("../../node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2");
+      }
+      @font-face {
+        font-family: "Permanent Marker";
+        src: url("../../node_modules/@fontsource/permanent-marker/files/permanent-marker-latin-400-normal.woff2");
+      }
+      @font-face {
+        font-family: Oswald;
+        font-weight: 200 700;
+        src: url("../../node_modules/@fontsource-variable/oswald/files/oswald-latin-wght-normal.woff2");
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: #0b0709;
+      }
+      .card {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background:
+          linear-gradient(90deg, #0b0709f2 0%, #0b0709c0 38%, #38040340 62%, #120303a0 100%),
+          linear-gradient(#0b0709b0, transparent 40%, #09080ae0),
+          url("../../apps/web/src/ui/print/show.webp") center 30% / cover no-repeat;
+      }
+      .copy {
+        position: absolute;
+        left: 64px;
+        top: 70px;
+        width: 620px;
+      }
+      .wordmark {
+        display: block;
+        width: 600px;
+        margin-left: -24px;
+        filter: drop-shadow(0 6px #000);
+      }
+      .tagline {
+        margin-top: 18px;
+        font: 44px/1.12 "Permanent Marker", sans-serif;
+        color: #ffce35;
+        transform: rotate(-2deg);
+        text-shadow: 0 3px #000;
+      }
+      .play {
+        position: absolute;
+        left: 52px;
+        bottom: 52px;
+        width: 340px;
+        height: 92px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        isolation: isolate;
+        font: italic 40px/1 Anton, sans-serif;
+        letter-spacing: 1px;
+        color: #131211;
+        text-transform: uppercase;
+      }
+      .play::before,
+      .play::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        mask: url("../../apps/web/src/ui/print/swipe.webp") center / 100% 100% no-repeat;
+      }
+      .play::before {
+        background: #ef342d;
+        transform: translate(4px, 9px);
+      }
+      .play::after {
+        background: #ffce35;
+      }
+      .neck {
+        position: absolute;
+        right: -40px;
+        top: 0;
+        width: 640px;
+        height: 630px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <svg class="neck" viewBox="0 0 640 630" aria-hidden="true">
+        <defs>
+          <linearGradient id="board" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#0d1a1f" stop-opacity="0" />
+            <stop offset="0.35" stop-color="#0f2026" stop-opacity="0.85" />
+            <stop offset="1" stop-color="#13272d" stop-opacity="0.97" />
+          </linearGradient>
+          <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity="0" />
+            <stop offset="0.4" stop-color="#fff" stop-opacity="1" />
+          </linearGradient>
+          <mask id="fadeMask">
+            <rect width="640" height="630" fill="url(#fade)" />
+          </mask>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="6" result="b" />
+            <feMerge>
+              <feMergeNode in="b" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <g mask="url(#fadeMask)">
+          <!-- neck: vanishing point (320, -260) -->
+          <polygon points="250,0 390,0 610,630 30,630" fill="url(#board)" />
+          <!-- lane strings -->
+          <g stroke="#9fd7e0" stroke-opacity="0.18" stroke-width="2">
+            <line x1="278" y1="0" x2="146" y2="630" />
+            <line x1="306" y1="0" x2="262" y2="630" />
+            <line x1="334" y1="0" x2="378" y2="630" />
+            <line x1="362" y1="0" x2="494" y2="630" />
+          </g>
+          <!-- frets -->
+          <g stroke="#9fd7e0" stroke-opacity="0.14" stroke-width="2">
+            <line x1="200" y1="190" x2="455" y2="190" />
+            <line x1="150" y1="330" x2="500" y2="330" />
+          </g>
+          <!-- power rails -->
+          <g stroke="#4fe3f5" stroke-width="6" filter="url(#glow)" stroke-linecap="round">
+            <line x1="250" y1="0" x2="30" y2="630" />
+            <line x1="390" y1="0" x2="610" y2="630" />
+          </g>
+          <!-- falling notes, centered on their lanes -->
+          <g filter="url(#glow)">
+            <ellipse cx="271" cy="150" rx="20" ry="8" fill="#ef342d" />
+            <ellipse cx="369" cy="150" rx="20" ry="8" fill="#3b82f6" />
+            <ellipse cx="320" cy="270" rx="26" ry="10" fill="#ffce35" />
+            <ellipse cx="158" cy="380" rx="32" ry="13" fill="#2fd35a" />
+            <ellipse cx="320" cy="380" rx="32" ry="13" fill="#ffce35" />
+            <ellipse cx="499" cy="440" rx="36" ry="14" fill="#ff8a2e" />
+          </g>
+        </g>
+        <!-- strike line -->
+        <line x1="60" y1="548" x2="580" y2="548" stroke="#fff9e9" stroke-opacity="0.35" stroke-width="3" />
+        <g stroke-width="7" fill="#0b0709">
+          <ellipse cx="114" cy="548" rx="46" ry="20" stroke="#2fd35a" />
+          <ellipse cx="217" cy="548" rx="46" ry="20" stroke="#ef342d" />
+          <ellipse cx="320" cy="548" rx="46" ry="20" stroke="#ffce35" fill="#fff6c8" filter="url(#glow)" />
+          <ellipse cx="423" cy="548" rx="46" ry="20" stroke="#3b82f6" />
+          <ellipse cx="526" cy="548" rx="46" ry="20" stroke="#ff8a2e" />
+        </g>
+        <!-- hit spark -->
+        <g fill="#fff9e9" filter="url(#glow)">
+          <path d="M320 470 L332 520 L320 512 L308 520 Z" />
+          <path d="M276 500 L308 530 L296 530 Z" />
+          <path d="M364 500 L332 530 L344 530 Z" />
+        </g>
+      </svg>
+
+      <div class="copy">
+        <img class="wordmark" src="../../apps/web/src/ui/print/rock-hero.svg" alt="Rock Hero" />
+        <p class="tagline">Shred along to your favorite songs, right in the browser</p>
+      </div>
+
+      <div class="play">▶ Play now</div>
+    </div>
+  </body>
+</html>
