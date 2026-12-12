@@ -25,6 +25,10 @@ import { KeyboardAdapter } from "../input/keyboard.ts";
 import { SongClock } from "./song-clock.ts";
 
 const LOAD_RETRY_MS = 1000;
+/** A mid-song buffering stall this long gets a seek to kick the stream. */
+const STALL_RESEEK_MS = 4000;
+/** A stall this long reloads the video, for players that went black. */
+const STALL_RELOAD_MS = 10000;
 const LATE_START_MS = 200;
 const SNAPSHOT_INTERVAL_MS = 250;
 export const TIMING_CENTER_MS = 35;
@@ -182,6 +186,8 @@ export class GameSession {
   private resizeObserver: ResizeObserver | null = null;
   private destroyed = false;
   private loadingSince = 0;
+  /** When the current mid-song stall began, or null while the video plays. */
+  private stallSince: number | null = null;
   private lastPlayAttempt = 0;
   private countdownEnd = 0;
   private pendingStart: number | null = null;
@@ -326,6 +332,7 @@ export class GameSession {
   private beginWarmup(now: number): void {
     this.phaseValue = "loading";
     this.loadingSince = this.lastPlayAttempt = now;
+    this.stallSince = null;
     this.waiting = true;
     this.clock.reset(now, -COUNTDOWN_MS);
     this.audio.warmUp();
@@ -340,10 +347,34 @@ export class GameSession {
           ? this.clock.map(now)
           : now - this.pendingStart;
       this.audio.seek(Math.max(0, position));
-    } else return;
+    } else {
+      if (this.phase === "playing" && this.waiting) this.recoverStall(now);
+      return;
+    }
     this.lastPlayAttempt = now;
     this.audio.play();
   };
+
+  /** Restart a video that stopped mid-song, where the song should be now. */
+  private recoverStall(now: number): void {
+    const position = Math.max(
+      0,
+      this.settings.multiplayer && this.pendingStart !== null
+        ? now - this.pendingStart
+        : this.clock.map(now),
+    );
+    this.lastPlayAttempt = now;
+    if (
+      this.audio.reload &&
+      this.stallSince !== null &&
+      now - this.stallSince >= STALL_RELOAD_MS
+    )
+      this.audio.reload(position);
+    else {
+      this.audio.seek(position);
+      this.audio.play();
+    }
+  }
 
   private beginCountdown(end: number, leadIn: boolean): void {
     this.phaseValue = "countdown";
@@ -750,6 +781,15 @@ export class GameSession {
         now - this.lastPlayAttempt >= LOAD_RETRY_MS
       )
         this.retryLoading();
+      if (this.phase === "playing" && this.waiting) {
+        this.stallSince ??= now;
+        // Paused or unloaded players get play() again quickly; a stream stuck
+        // buffering (or "playing" with a frozen clock) gets a slower re-seek.
+        const stuck = audioState !== "buffering" && audioState !== "playing";
+        const since = Math.max(this.stallSince, this.lastPlayAttempt);
+        if (now - since >= (stuck ? LOAD_RETRY_MS : STALL_RESEEK_MS))
+          this.recoverStall(now);
+      } else this.stallSince = null;
     }
 
     this.gamepad.poll(this.pads(), now);
@@ -811,7 +851,11 @@ export class GameSession {
       this.countdownEnd - timestamp,
     );
     frame.loadingElapsedMs =
-      this.phase === "loading" ? timestamp - this.loadingSince : 0;
+      this.phase === "loading"
+        ? timestamp - this.loadingSince
+        : frame.waiting && this.stallSince !== null
+          ? timestamp - this.stallSince
+          : 0;
     frame.offsetLabelMs =
       showChart && this.settings.adjustableOffset && !this.settings.multiplayer
         ? this.offsets.chart

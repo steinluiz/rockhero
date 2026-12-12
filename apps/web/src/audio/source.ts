@@ -32,6 +32,8 @@ export interface AudioSource<Media = unknown> {
   play(): void;
   pause(): void;
   seek(sourceTimeMs: number): void;
+  /** Reload the media and play from here, for a player stuck mid-song. */
+  reload?(sourceTimeMs: number): void;
   state(): AudioState;
   sampleTime(): AudioSample | null;
   setVolume(volume: number): void;
