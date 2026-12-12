@@ -4,9 +4,10 @@ import { HighwayUnsupportedError } from "./renderer.ts";
 
 /** Combo thresholds: each one switches on more lights. */
 export const SPOTLIGHT_LEVELS = [
-  { combo: 200, lights: [0, 1, 2, 3], speed: 2.1 },
-  { combo: 100, lights: [0, 3], speed: 1 },
-  { combo: 50, lights: [4], speed: 1 },
+  { combo: 200, lights: [0, 1, 2, 3], speed: 2.1, alternate: false },
+  { combo: 100, lights: [0, 3], speed: 1, alternate: false },
+  // One side light at a time, swapping left and right every sweep.
+  { combo: 50, lights: [0, 3], speed: 1, alternate: true },
 ] as const;
 
 /**
@@ -18,7 +19,6 @@ const RIGS = [
   { x: 0.36, tilt: -0.12, color: 0x4fd8ff, phase: 2.1 },
   { x: 0.64, tilt: 0.12, color: 0xffb347, phase: 4.2 },
   { x: 0.9, tilt: 0.32, color: 0xb98cff, phase: 1.3 },
-  { x: 0.5, tilt: 0, color: 0xfff1d6, phase: 0.6 },
 ] as const;
 
 const SWING = 0.38; // radians either side of the rest angle
@@ -64,7 +64,9 @@ const RAIL_CLEARANCE = 12;
 /**
  * Stage spotlights that sweep the backdrop while the combo is high. They never
  * light the neck: `mask` is the screen minus the neck's outline, and belongs in
- * the neck's container so it follows the neck when a hit punches it.
+ * the neck's container so it follows the neck when a hit punches it. It is one
+ * polygon notched up from below rather than a rect with a `cut()` hole: neither
+ * the GPU stencil nor Canvas2D clip honours that hole, so the beams lit the neck.
  */
 export class Spotlights {
   readonly layer = new Container();
@@ -93,36 +95,47 @@ export class Spotlights {
     this.width = w;
     this.height = h;
     // The neck's sides are straight lines from its far end to past the bottom
-    // of the screen; extend them to well below it.
+    // of the screen; extend them to well below it. depthScale flips sign at
+    // z = -1/2.4, so stay above that or the outline turns inside out.
     const far = depthScale(1),
-      near = depthScale(-0.5);
+      near = depthScale(-0.3);
     const top = g.y(far) - RAIL_CLEARANCE,
       bottom = g.y(near);
     const halfTop = g.halfW * far * 1.026 + RAIL_CLEARANCE,
       halfBottom = g.halfW * near * 1.026 + RAIL_CLEARANCE;
     this.mask
       .clear()
-      .rect(-w, -h, w * 3, h * 3)
-      .fill(0xffffff)
       .poly([
-        g.cx - halfTop,
-        top,
-        g.cx + halfTop,
-        top,
+        -w,
+        -h,
+        w * 2,
+        -h,
+        w * 2,
+        bottom,
         g.cx + halfBottom,
         bottom,
+        g.cx + halfTop,
+        top,
+        g.cx - halfTop,
+        top,
         g.cx - halfBottom,
         bottom,
+        -w,
+        bottom,
       ])
-      .cut();
+      .fill(0xffffff);
   }
 
   draw(nowMs: number, combo: number, idle: boolean, still: boolean) {
     const elapsed = Math.min(100, Math.max(0, nowMs - this.last));
     this.last = nowMs;
     const level = idle ? null : spotlightLevel(combo);
-    const lit: readonly number[] = level?.lights ?? [];
     if (!still) this.phase += elapsed * RATE * (level?.speed ?? 1);
+    let lit: readonly number[] = level?.lights ?? [];
+    if (level?.alternate) {
+      const sweep = Math.floor(this.phase / (Math.PI * 2));
+      lit = [itemAt(lit, sweep % lit.length)];
+    }
     const step = elapsed / FADE_MS;
     for (const [i, rig] of RIGS.entries()) {
       const beam = itemAt(this.beams, i);
