@@ -25,6 +25,7 @@ import { selectDifficulty } from "../../../chart-selection.ts";
 import {
   inputsRejected,
   inputsRetry,
+  kicked,
   matchAlreadyStarted,
   missingChart,
   roomFull,
@@ -88,7 +89,8 @@ type RoomCommand =
           | "loaded"
           | "inputs"
           | "finished"
-          | "backToLobby";
+          | "backToLobby"
+          | "kick";
       }
     >
   | { readonly type: "setSong"; readonly song: RoomSong };
@@ -521,6 +523,26 @@ function start(room: Room, id: string): RoomTransition {
   );
 }
 
+/** Drop a seat; the room closes with its last seat and passes on its host. */
+function removeSeat(room: Room, id: string, now: number): RoomTransition {
+  const players = room.players.filter((seat) => seat.id !== id);
+  const first = players[0];
+  const effects: RoomEffect[] = [
+    { type: "cancelTimer", key: id },
+    { type: "dropSeat", id },
+  ];
+  if (!first) return { room: null, effects };
+  const next = progress(
+    {
+      ...room,
+      hostId: room.hostId === id ? first.id : room.hostId,
+      players,
+    },
+    now,
+  );
+  return { room: next.room, effects: [...effects, ...next.effects] };
+}
+
 function command(
   room: Room,
   player: Seat,
@@ -595,6 +617,23 @@ function command(
             ],
           };
         return finalizeSeat(room, player, through, quit);
+      }
+      break;
+    case "kick":
+      if (
+        host &&
+        message.id !== player.id &&
+        room.players.some((seat) => seat.id === message.id)
+      ) {
+        const next = removeSeat(room, message.id, now);
+        return {
+          room: next.room,
+          effects: [
+            send(message.id, { type: "left" }),
+            send(message.id, { type: "error", message: kicked }),
+            ...next.effects,
+          ],
+        };
       }
       break;
     case "backToLobby":
@@ -832,22 +871,7 @@ export const RoomActor = {
             player.presence.since !== action.since)
         )
           break;
-        const players = room.players.filter((seat) => seat.id !== id);
-        const first = players[0];
-        const effects: RoomEffect[] = [
-          { type: "cancelTimer", key: id },
-          { type: "dropSeat", id },
-        ];
-        if (!first) return { room: null, effects };
-        const next = progress(
-          {
-            ...room,
-            hostId: room.hostId === id ? first.id : room.hostId,
-            players,
-          },
-          now,
-        );
-        return { room: next.room, effects: [...effects, ...next.effects] };
+        return removeSeat(room, id, now);
       }
       case "command":
         if (player.presence.kind === "connected")

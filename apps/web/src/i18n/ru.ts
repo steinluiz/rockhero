@@ -149,6 +149,7 @@ export const ru: Messages = {
     song: "Песня",
     you: "(вы)",
     host: "хост",
+    kick: (name: string) => `Удалить ${name} из комнаты`,
     ready: "Я готов",
     isReady: "Готов ✓",
     start: "Начать матч",
@@ -233,6 +234,7 @@ export const ru: Messages = {
     queueLimit:
       "Слишком много сообщений в этом соединении. Попробуйте чуть позже.",
     notInMatch: "Вы не в матче.",
+    kicked: "Хост удалил вас из комнаты.",
     inputsRejected: "Ввод матча отклонён.",
     inputsRetry: "Подождите, чтобы повторно отправить ввод матча.",
   },

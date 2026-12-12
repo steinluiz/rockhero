@@ -7,7 +7,7 @@ import {
   PROTOCOL_VERSION,
   type ServerMessage,
 } from "@gh/protocol";
-import { reloadPage } from "../../../server-messages.ts";
+import { kicked, reloadPage } from "../../../server-messages.ts";
 import { SONGS } from "../../../song-catalog.ts";
 import { NetClient, type NetEvents } from "../../../web/src/net/client.ts";
 import { startServer } from "./server.ts";
@@ -394,5 +394,52 @@ test("a previous protocol error tells the client to reload without reconnecting"
   } finally {
     client.close();
     await server.stop(true);
+  }
+});
+
+test("the host kicks a guest, who leaves the room and can no longer act in it", async () => {
+  const { server, stop } = await startServer({
+    port: 0,
+    hostname: "127.0.0.1",
+  });
+  const url = new URL("/ws", server.url);
+  url.protocol = "ws:";
+  const host = new NetClient({ url: url.href, name: "Lia" });
+  const guest = new NetClient({ url: url.href, name: "Rui" });
+  try {
+    const [, b] = await Promise.all([host.connect(), guest.connect()]);
+    const created = next(host, "room");
+    host.send({ type: "create" });
+    const { room } = await created;
+    const joined = next(host, "room", ({ room }) => room.players.length === 2);
+    guest.join(room.code);
+    await joined;
+
+    const left = next(guest, "left");
+    const told = next(guest, "error");
+    const dropped = next(host, "room", ({ room }) => room.players.length === 1);
+    host.send({ type: "kick", id: b.id });
+    await Promise.all([left, dropped]);
+    expect((await told).message).toBe(kicked);
+    expect(guest.room).toBeNull();
+
+    // The guest no longer hears the room.
+    let heard = false;
+    const off = guest.on("room", () => {
+      heard = true;
+    });
+    const changed = next(
+      host,
+      "room",
+      ({ room }) => room.difficulty === "easy",
+    );
+    host.send({ type: "setDifficulty", diff: "easy" });
+    await changed;
+    off();
+    expect(heard).toBe(false);
+  } finally {
+    host.close();
+    guest.close();
+    await stop();
   }
 });

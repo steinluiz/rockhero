@@ -145,6 +145,7 @@ export const es: Messages = {
     song: "Canción",
     you: "(tú)",
     host: "anfitrión",
+    kick: (name: string) => `Expulsar a ${name} de la sala`,
     ready: "Estoy listo",
     isReady: "Listo ✓",
     start: "Empezar partida",
@@ -230,6 +231,7 @@ export const es: Messages = {
     queueLimit:
       "Demasiados mensajes en esta conexión. Inténtalo de nuevo en un momento.",
     notInMatch: "No estás en una partida.",
+    kicked: "El anfitrión te expulsó de la sala.",
     inputsRejected: "Se rechazaron las entradas de la partida.",
     inputsRetry: "Espera para reenviar las entradas de la partida.",
   },

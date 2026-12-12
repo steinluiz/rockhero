@@ -236,6 +236,7 @@ export function Lobby({
 }) {
   const { net, room, status } = mp;
   const [copied, setCopied] = useState(false);
+  const [query, setQuery] = useState("");
   // A new room starts on a random catalog song, like the solo menu, so the
   // host is one click from playing. Once per room: never override a choice.
   const seeded = useRef<string | null>(null);
@@ -353,7 +354,13 @@ export function Lobby({
       window.prompt(ui.promptCopy, link);
     }
   }
-  const groups = setlistGroups("");
+  const groups = setlistGroups(query);
+  // Numbers follow the full setlist order, so a search keeps them stable.
+  const numbers = new Map(
+    setlistGroups("")
+      .flatMap((g) => g.songs)
+      .map((item, i) => [item.id, i + 1]),
+  );
   const pick = (id: string) => {
     if (!host || busy || room.song?.id === id) return;
     net.send(
@@ -362,9 +369,7 @@ export function Lobby({
         : { type: "setSong", catalogId: id },
     );
   };
-  const numbers = new Map(
-    groups.flatMap((g) => g.songs).map((item, i) => [item.id, i + 1]),
-  );
+  const showCustom = !!custom || room.song?.id === "custom";
   return (
     <div id="mpRoom" className="span">
       <nav className="songlist sheet" aria-label={ui.songs}>
@@ -374,6 +379,20 @@ export function Lobby({
             <path d="M13 44 66 40 86 83 52 6 24 83 91 28 8 38 60 59" />
           </svg>
         </h2>
+        <input
+          type="search"
+          className="setlist-search"
+          placeholder={ui.searchSongs}
+          aria-label={ui.searchSongs}
+          autoComplete="off"
+          spellCheck={false}
+          value={query}
+          onChange={(e) => setQuery(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            const first = groups[0]?.songs[0];
+            if (e.key === "Enter" && first) pick(first.id);
+          }}
+        />
         {/* Only the host picks; guests follow the same paper, locked. */}
         <div
           ref={list}
@@ -397,7 +416,10 @@ export function Lobby({
               </ul>
             </section>
           ))}
-          {(custom || room.song?.id === "custom") && (
+          {groups.length === 0 && !showCustom && (
+            <p className="setlist-empty">{ui.noSongsFound(query)}</p>
+          )}
+          {showCustom && (
             <section>
               <h3>{ui.otherSongs}</h3>
               <ul>
@@ -462,6 +484,19 @@ export function Lobby({
                         <title>{ui.host}</title>
                         <path d="M2 5l5 4 5-8 5 8 5-4-2 11H4z" />
                       </svg>
+                    )}
+                    {host && !isHost && (
+                      <button
+                        type="button"
+                        className="kick"
+                        title={ui.kick(p.name)}
+                        aria-label={ui.kick(p.name)}
+                        onClick={() => net.send({ type: "kick", id: p.id })}
+                      >
+                        <svg viewBox="0 0 12 12" aria-hidden="true">
+                          <path d="M2 2l8 8M10 2l-8 8" />
+                        </svg>
+                      </button>
                     )}
                   </li>
                 );
