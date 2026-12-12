@@ -388,7 +388,10 @@ export class NetClient {
     if (this.loadedPending && this.write({ type: "loaded" }))
       this.loadedPending = false;
     if (this.roomState?.state === "playing" && !this.inputsTerminal) {
-      this.batchPending();
+      // Only one batch is in flight at a time. Cutting a new batch on every
+      // tick would send one tick of input per round trip, so on a high-latency
+      // link the backlog grows until the server rejects it as too old.
+      if (!this.batches.length) this.batchPending();
       const batch = this.batches[0];
       if (batch) {
         if (!batch.sent && this.now() >= this.retryInputsAt)
