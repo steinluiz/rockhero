@@ -1754,3 +1754,66 @@ dialog .close {
   background: none;
   color: var(--red);
 }
+
+/* The match ranking on paper: dashed lines between players, the winner
+   in the setlist's ink band, and the local player circled in red pen. */
+.panel.paper .ranking {
+  gap: 0;
+  border-top: 1px dashed #211a1566;
+}
+.panel.paper .ranking li {
+  position: relative;
+  padding: 10px 4%;
+  border: 0;
+  border-bottom: 1px dashed #211a1566;
+  border-radius: 1px;
+  background: none;
+  box-shadow: none;
+  outline: 0;
+  color: var(--paper-ink);
+}
+.panel.paper .ranking li:first-child {
+  background: var(--ink);
+  color: var(--gold);
+  transform: rotate(-1.5deg) scale(1.03);
+}
+.panel.paper .ranking .pos {
+  width: 28px;
+  color: var(--red);
+  font: 400 30px / 1 var(--pen);
+}
+.panel.paper .ranking .name {
+  font: 400 21px / 1.1 var(--poster);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.panel.paper .ranking .name b {
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel.paper .ranking small {
+  color: var(--paper-muted);
+  font: 400 15px var(--pen);
+}
+.panel.paper .ranking .score {
+  color: inherit;
+  font: 400 24px var(--poster);
+  letter-spacing: 0.03em;
+}
+.panel.paper .ranking li:first-child .pos {
+  color: var(--gold);
+}
+.panel.paper .ranking li:first-child small {
+  color: #f1ebddb3;
+}
+.panel.paper .ranking li.you::after {
+  content: "";
+  position: absolute;
+  inset: -3px -2%;
+  border: 2px solid var(--red);
+  border-radius: 48% 52% 46% 54% / 60% 44% 56% 40%;
+  transform: rotate(-0.8deg);
+  pointer-events: none;
+}
