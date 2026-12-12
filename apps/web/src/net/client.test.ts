@@ -77,6 +77,33 @@ async function connect(token?: string) {
   };
 }
 
+test("inputs queued while a batch awaits its ack go out together in the next batch", async () => {
+  const { client, deliver, sent } = await connect();
+  try {
+    deliver({ ...version, type: "room", room });
+    const inputs = (seq: number) =>
+      sent.filter(
+        (message): message is Extract<ClientMessage, { type: "inputs" }> =>
+          message.type === "inputs" && message.seq === seq,
+      );
+    client.queueInput({ t: 10, kind: "down", lane: 0 });
+    client.markLoaded();
+    expect(inputs(0)).toHaveLength(1);
+    // Each flush tick while seq 0 is in flight must not cut its own batch,
+    // or the backlog grows by one tick per round trip.
+    client.queueInput({ t: 20, kind: "down", lane: 1 });
+    client.markLoaded();
+    client.queueInput({ t: 30, kind: "down", lane: 2 });
+    client.markLoaded();
+    deliver({ ...version, type: "ack", seq: 0 });
+    expect(inputs(1)).toHaveLength(1);
+    expect(inputs(1)[0]?.events.map(({ t }) => t)).toEqual([20, 30]);
+    expect(inputs(2)).toHaveLength(0);
+  } finally {
+    client.close();
+  }
+});
+
 test("the client keeps a retryable batch in order and abandons a terminal batch", async () => {
   const { client, deliver, sent, time } = await connect();
   try {
