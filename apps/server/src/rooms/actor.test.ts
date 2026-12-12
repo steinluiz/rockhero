@@ -7,7 +7,11 @@ import {
   MAX_RESUME_CHUNK_EVENTS,
   PROTOCOL_VERSION,
 } from "@gh/protocol";
-import { matchAlreadyStarted, roomFull } from "../../../server-messages.ts";
+import {
+  kicked as kickedMessage,
+  matchAlreadyStarted,
+  roomFull,
+} from "../../../server-messages.ts";
 import { MatchScoring } from "../scoring/match.ts";
 import {
   INPUT_BURST,
@@ -524,4 +528,35 @@ test("quit uses the elapsed client cutoff, retaining intervening sustain points 
     score: 64,
     misses: 1,
   });
+});
+
+test("only the host can kick, and the kicked player is told and dropped", () => {
+  const lobby = createLobby();
+  const ignored = command(lobby, guest, { ...version, type: "kick", id: host });
+  expect(ignored.room.players.map(({ id }) => id)).toEqual([host, guest]);
+  expect(ignored.effects).toEqual([]);
+  const self = command(lobby, host, { ...version, type: "kick", id: host });
+  expect(self.room.players.map(({ id }) => id)).toEqual([host, guest]);
+
+  const kicked = command(lobby, host, { ...version, type: "kick", id: guest });
+  expect(kicked.room.players.map(({ id }) => id)).toEqual([host]);
+  expect(kicked.room.hostId).toBe(host);
+  expect(kicked.effects).toEqual(
+    expect.arrayContaining([
+      { type: "send", id: guest, message: { ...version, type: "left" } },
+      {
+        type: "send",
+        id: guest,
+        message: { ...version, type: "error", message: kickedMessage },
+      },
+      { type: "dropSeat", id: guest },
+    ]),
+  );
+});
+
+test("kicking a player mid-match lets the rest of the room finish", () => {
+  const { room } = startMatch();
+  const kicked = command(room, host, { ...version, type: "kick", id: guest });
+  expect(kicked.room.players.map(({ id }) => id)).toEqual([host]);
+  expect(kicked.room.state).toBe("playing");
 });

@@ -145,6 +145,7 @@ export const ja: Messages = {
     song: "曲",
     you: "（あなた）",
     host: "ホスト",
+    kick: (name: string) => `${name}をルームから外す`,
     ready: "準備OK",
     isReady: "準備完了 ✓",
     start: "試合を開始",
@@ -230,6 +231,7 @@ export const ja: Messages = {
     queueLimit:
       "この接続のメッセージが多すぎます。しばらくしてからもう一度お試しください。",
     notInMatch: "試合に参加していません。",
+    kicked: "ホストによってルームから外されました。",
     inputsRejected: "試合の入力が拒否されました。",
     inputsRetry: "試合の入力を再送するまでお待ちください。",
   },

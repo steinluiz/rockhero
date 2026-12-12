@@ -664,6 +664,35 @@ input[type="range"] {
   white-space: nowrap;
 }
 
+.players .kick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.players .kick svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.players .kick:hover,
+.players .kick:focus-visible {
+  color: #f87171;
+  border-color: #f8717166;
+}
+
 .players small,
 .songpick small,
 .songcard small,

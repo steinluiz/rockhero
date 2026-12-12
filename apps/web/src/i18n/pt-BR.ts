@@ -143,6 +143,7 @@ export const ptBR: Messages = {
     song: "Música",
     you: "(você)",
     host: "dono",
+    kick: (name: string) => `Remover ${name} da sala`,
     ready: "Estou pronto",
     isReady: "Pronto ✓",
     start: "Começar partida",
@@ -226,6 +227,7 @@ export const ptBR: Messages = {
     queueLimit:
       "Há mensagens demais nesta conexão. Tente novamente em instantes.",
     notInMatch: "Você não está em uma partida.",
+    kicked: "O dono da sala removeu você.",
     inputsRejected: "Entradas da partida recusadas.",
     inputsRetry: "Aguarde para reenviar as entradas da partida.",
   },

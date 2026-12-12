@@ -159,6 +159,7 @@ export const welcomeSchema = message("welcome", {
 export const createSchema = message("create", {});
 export const joinSchema = message("join", { code: roomCode });
 export const leaveSchema = message("leave", {});
+export const kickSchema = message("kick", { id: boundedId });
 export const setSongSchema = z.union([
   message("setSong", { catalogId: boundedId }),
   message("setSong", { chart: customChartUploadSchema }),
@@ -264,6 +265,7 @@ export const clientMessageSchema = z.union([
     createSchema,
     joinSchema,
     leaveSchema,
+    kickSchema,
     setDifficultySchema,
     readySchema,
     startSchema,

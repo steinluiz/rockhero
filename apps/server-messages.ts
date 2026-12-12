@@ -15,6 +15,7 @@ export const chartLimit =
   "The server has reached its custom chart limit. Try again in a moment.";
 export const queueLimit =
   "Too many messages on this connection. Try again in a moment.";
+export const kicked = "The host removed you from the room.";
 export const notInMatch = "You're not in a match.";
 export const inputsRejected = "Match inputs rejected.";
 export const inputsRetry = "Wait to resend the match inputs.";
