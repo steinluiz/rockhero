@@ -275,6 +275,16 @@ export class YouTubeSource implements AudioSource<string> {
     this.player?.seekTo(sourceTimeMs / 1000, true);
   }
 
+  reload(sourceTimeMs: number): void {
+    this.wantPlaying = true;
+    this.position = sourceTimeMs;
+    if (!this.player || !this.videoId) return;
+    this.player.loadVideoById({
+      videoId: this.videoId,
+      startSeconds: sourceTimeMs / 1000,
+    });
+  }
+
   state(): AudioState {
     return STATES[this.player?.getPlayerState() ?? -1] ?? "unstarted";
   }

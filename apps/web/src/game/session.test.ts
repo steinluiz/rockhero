@@ -67,6 +67,9 @@ class FakeAudio implements AudioSource {
   seek(time: number): void {
     this.calls.push(time);
   }
+  reload(time: number): void {
+    this.calls.push(`reload:${time}`);
+  }
   state(): AudioState {
     return this.audioState;
   }
@@ -651,5 +654,58 @@ test("onOverstrum fires once per frame on empty presses, not on missed notes or 
     ],
   });
   expect(overstrums).toBe(1);
+  game.destroy();
+});
+
+test("a video that stops mid-song is played again, re-seeked, then reloaded", () => {
+  const { frames, audio, game, canvas, renders } = testSession();
+  game.start({
+    mode: "play",
+    chart: normalizeChart({ notes: [{ t: 60000, lane: 0, len: 0 }] }),
+  });
+  audio.audioState = "playing";
+  frames.step(0);
+  frames.step(3000);
+  audio.audioState = "playing";
+  audio.sourceTime = 10;
+  frames.step(3010);
+  audio.sourceTime = 1000;
+  frames.step(4000);
+  expect(game.phase).toBe("playing");
+
+  // The player pauses itself: play() comes back within a second, at the song position.
+  audio.audioState = "paused";
+  audio.calls.length = 0;
+  frames.step(4016);
+  expect(renders.at(-1)?.waiting).toBe(true);
+  frames.step(5000);
+  expect(audio.calls).toEqual([]);
+  frames.step(5016);
+  expect(audio.calls).toEqual([1016, "play"]);
+
+  // Stuck buffering: a slower re-seek, then a reload once the stall is long.
+  audio.audioState = "buffering";
+  audio.calls.length = 0;
+  frames.step(9000);
+  expect(audio.calls).toEqual([]);
+  frames.step(9016);
+  expect(audio.calls).toEqual([1016, "play"]);
+  frames.step(13016);
+  expect(audio.calls.slice(-2)).toEqual([1016, "play"]);
+  frames.step(17016);
+  expect(audio.calls.at(-1)).toBe("reload:1016");
+  expect(renders.at(-1)?.loadingElapsedMs).toBe(13000);
+
+  // A click retries right away.
+  canvas.dispatchEvent(new Event("click"));
+  expect(audio.calls.at(-1)).toBe("reload:1016");
+  expect(audio.calls).toHaveLength(6);
+
+  // Once the video moves again the stall is over.
+  audio.audioState = "playing";
+  audio.sourceTime = 1100;
+  frames.step(17100);
+  expect(renders.at(-1)?.waiting).toBe(false);
+  expect(renders.at(-1)?.loadingElapsedMs).toBe(0);
   game.destroy();
 });

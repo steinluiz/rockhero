@@ -400,7 +400,9 @@ export class Hud {
         ready ? this.words.waitingPlayers : this.words.loadingVideo,
       );
     this.ad.visible = loading;
-    this.retry.visible = f.phase === "loading" && f.loadingElapsedMs > 6000;
+    this.retry.visible =
+      (f.phase === "loading" || f.waiting === true) &&
+      f.loadingElapsedMs > 6000;
     const remaining = f.countdownRemainingMs;
     // The session enters starting/playing on the zero beat. Keep the final
     // word visible briefly while that transition takes place.
