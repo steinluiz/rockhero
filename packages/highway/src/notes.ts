@@ -159,9 +159,29 @@ export class Notes {
       const capacity = windowCapacity(f.beats, f.lookaheadMs * 1.05 + 0.001);
       this.beats.reserve(capacity);
       this.fretShadows.reserve(capacity);
-      this.markers.reserve(capacity * 2);
+      // +2: the double inlay of the first bar beyond the window.
+      this.markers.reserve(capacity * 2 + 2);
     }
     this.speed = f.lookaheadMs;
+  }
+
+  /** Fret inlay for the bar line at beat `i`, centred in the bar it closes. */
+  private drawInlay(i: number, t: number, time: number, speed: number) {
+    const bar = itemAt(this.barCount, i);
+    if (bar % 2 !== 0) return;
+    const mid = ((itemAt(this.previousBar, i) + t) / 2 - time) / speed;
+    if (mid <= -0.05 || mid > 1) return;
+    const g = this.g,
+      scale = depthScale(mid),
+      double = bar % 8 === 0,
+      radius = g.halfW * 0.045 * scale,
+      alpha = 0.3 * Math.min(1, (1 - mid) * 4);
+    for (let j = 0; j < (double ? 2 : 1); j++) {
+      const marker = this.markers.take();
+      marker.position.set(g.x(scale, double ? j * 0.4 - 0.2 : 0), g.y(scale));
+      marker.setSize(radius * 2, radius);
+      marker.alpha = alpha;
+    }
   }
 
   draw(f: HighwayFrame, effects: Effects) {
@@ -176,7 +196,14 @@ export class Notes {
     ) {
       const b = itemAt(f.beats, i),
         z = (b.t - time) / speed;
-      if (z > 1) break;
+      if (z > 1) {
+        // A fret inlay sits halfway between two bar lines, so it reaches the
+        // horizon before the bar line that owns it. Draw the first bar line's
+        // inlay beyond the window too, or it pops in mid-highway.
+        if (!b.bar) continue;
+        this.drawInlay(i, b.t, time, speed);
+        break;
+      }
       const s = depthScale(z),
         line = this.beats.take();
       line.position.set(g.x(s, -1), g.y(s));
@@ -190,19 +217,7 @@ export class Notes {
       shadow.position.set(line.x, line.y + 1.5 * s);
       shadow.setSize(width, 3 * s + 1);
       shadow.alpha = fade * 0.5;
-      const bar = itemAt(this.barCount, i);
-      if (bar % 2 !== 0) continue;
-      const mid = ((itemAt(this.previousBar, i) + b.t) / 2 - time) / speed;
-      if (mid <= -0.05) continue;
-      const scale = depthScale(mid);
-      const double = bar % 8 === 0;
-      for (let j = 0; j < (double ? 2 : 1); j++) {
-        const marker = this.markers.take();
-        const radius = g.halfW * 0.045 * scale;
-        marker.position.set(g.x(scale, double ? j * 0.4 - 0.2 : 0), g.y(scale));
-        marker.setSize(radius * 2, radius);
-        marker.alpha = 0.3 * Math.min(1, (1 - mid) * 4);
-      }
+      this.drawInlay(i, b.t, time, speed);
     }
     this.beats.finish();
     this.fretShadows.finish();

@@ -6,6 +6,7 @@ import { FrameBudget, Projection } from "./layout.ts";
 import { Lightning } from "./lightning.ts";
 import { Notes } from "./notes.ts";
 import { selectRenderer } from "./renderer.ts";
+import { Spotlights } from "./spotlights.ts";
 import { Track } from "./track.ts";
 import type { Highway, HighwayFrame, HighwayOptions } from "./types.ts";
 
@@ -42,6 +43,7 @@ export const createHighway = async ({
     g = new Projection(),
     stage = new Container(),
     lightning = new Lightning(g, art.glow),
+    spotlights = new Spotlights(),
     // Everything on the fretboard, so a hit can punch it as one piece.
     neck = new Container();
   const canvasBackend = renderer.type === RendererType.CANVAS;
@@ -50,14 +52,22 @@ export const createHighway = async ({
     notes = new Notes(g, art, canvasBackend),
     hud = new Hud(art);
   neck.addChild(
+    spotlights.mask,
     notes.beatsLayer,
     notes.tails,
     effects.buttons,
     notes.layer,
     effects.layer,
   );
-  // The sky flashes behind the neck; the bolts land on its buttons.
-  stage.addChild(lightning.sky, neck, lightning.layer, hud.layer);
+  // The sky flashes behind the neck; the bolts land on its buttons. Combo
+  // spotlights sweep the backdrop, masked off the neck.
+  stage.addChild(
+    spotlights.layer,
+    lightning.sky,
+    neck,
+    lightning.layer,
+    hud.layer,
+  );
   let phraseAt = -Infinity;
   const renderOptions = { container: stage };
   let width = 0,
@@ -75,6 +85,7 @@ export const createHighway = async ({
     g.resize(w, h);
     hud.resize(w, h, g);
     lightning.resize(w, h);
+    spotlights.resize(w, h, g);
     track.resize(w, h, ratio, g);
   }
   const bounds = canvas.getBoundingClientRect();
@@ -121,6 +132,7 @@ export const createHighway = async ({
           lightning.strike(lastChord(f.notes, effects.phraseIndex), f.nowMs);
       }
       lightning.draw(f.nowMs, idle);
+      spotlights.draw(f.nowMs, f.stats.combo, idle, effects.reducedMotion);
       // Scale the neck around the strike line so the buttons stay put.
       neck.pivot.set(g.cx, g.strikeY);
       neck.position.set(g.cx, g.strikeY);
@@ -139,6 +151,7 @@ export const createHighway = async ({
     destroy() {
       resolutionQuery.removeEventListener("change", onResolutionChange);
       track.release();
+      spotlights.destroy();
       stage.destroy({ children: true });
       art.destroy();
       renderer.destroy();
