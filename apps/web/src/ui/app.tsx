@@ -1,9 +1,11 @@
+import type { Chart, Difficulty } from "@gh/engine";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SONGS } from "../../../song-catalog.ts";
 import type { GameResult } from "../game/index.ts";
 import { errorText, invalidVideo, ui } from "../i18n/index.ts";
 import { isOffsetAdjustable, offsetsFor } from "../storage/index.ts";
 import { Calibration } from "./calibration.tsx";
+import { LeaderboardScreen, RunPost } from "./leaderboard.tsx";
 import {
   changeOffset,
   diffLabel,
@@ -44,11 +46,13 @@ export function App({ accelerated }: { accelerated: boolean }) {
     run: GameResult;
     title: string;
     difficulty: string;
+    /** Set when the run can go on the leaderboard. */
+    ranked: { songId: string; difficulty: Difficulty; chart: Chart } | null;
   } | null>(null);
   const mp = useMultiplayer(runtime, show);
   const { song, chart } = library;
   const preview =
-    screen === "menu"
+    screen === "menu" || screen === "leaderboard"
       ? song.videoId
       : screen === "mp"
         ? mp.room?.song?.videoId
@@ -77,7 +81,12 @@ export function App({ accelerated }: { accelerated: boolean }) {
     chart,
   ]);
   useLayoutEffect(() => {
-    if (!runtime || !preview || (screen !== "menu" && screen !== "mp")) return;
+    if (
+      !runtime ||
+      !preview ||
+      (screen !== "menu" && screen !== "mp" && screen !== "leaderboard")
+    )
+      return;
     let current = true;
     const failed = (error: unknown) => {
       const message = videoError(error, preview);
@@ -144,6 +153,14 @@ export function App({ accelerated }: { accelerated: boolean }) {
             run: r,
             title: song.title,
             difficulty: diffLabel(settings.difficulty),
+            ranked:
+              r.mode === "play" &&
+              !r.quit &&
+              r.stats.hits > 0 &&
+              song.id !== "custom" &&
+              chart
+                ? { songId: song.id, difficulty: settings.difficulty, chart }
+                : null,
           });
           show("results");
         },
@@ -158,7 +175,7 @@ export function App({ accelerated }: { accelerated: boolean }) {
     }
   }
   const playing = screen === "playing" || screen === "mpPlaying";
-  const menu = screen === "menu" || screen === "mp";
+  const menu = screen === "menu" || screen === "mp" || screen === "leaderboard";
   const track =
     screen === "mpPlaying" || screen === "mp" ? mp.room?.song : song;
   useLayoutEffect(() => {
@@ -219,9 +236,27 @@ export function App({ accelerated }: { accelerated: boolean }) {
                   >
                     {ui.multiplayer}
                   </button>
+                  <button
+                    type="button"
+                    aria-pressed={screen === "leaderboard"}
+                    className={screen === "leaderboard" ? "active" : ""}
+                    onClick={() => show("leaderboard")}
+                  >
+                    {ui.leaderboard.tab}
+                  </button>
                 </nav>
               </header>
-              {screen === "menu" ? (
+              {screen === "leaderboard" ? (
+                <LeaderboardScreen
+                  song={
+                    song.id === "custom"
+                      ? null
+                      : { id: song.id, title: song.title }
+                  }
+                  difficulty={settings.difficulty}
+                  settings={settings}
+                />
+              ) : screen === "menu" ? (
                 <Menu
                   settings={settings}
                   library={library}
@@ -255,6 +290,15 @@ export function App({ accelerated }: { accelerated: boolean }) {
               updateSettings({
                 audioLatencyMs: settings.audioLatencyMs + ms,
               })
+            }
+            leaderboard={
+              result.ranked && (
+                <RunPost
+                  result={result.run}
+                  {...result.ranked}
+                  settings={settings}
+                />
+              )
             }
           />
         ) : screen === "mpResults" ? (

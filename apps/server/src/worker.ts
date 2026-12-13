@@ -7,6 +7,8 @@
 import { MAX_MESSAGE_BYTES } from "@gh/protocol";
 import { serverBusy } from "../../server-messages.ts";
 import { SONGS } from "../../song-catalog.ts";
+import { createLeaderboardApi } from "./leaderboard/api.ts";
+import { LeaderboardStore } from "./leaderboard/store.ts";
 import { loadCatalogSong, type RoomSong } from "./rooms/catalog.ts";
 import {
   createHub,
@@ -32,6 +34,17 @@ interface DurableObjectNamespace {
 interface Env {
   readonly ASSETS: Fetcher;
   readonly LOBBY: DurableObjectNamespace;
+  readonly LEADERBOARD: DurableObjectNamespace;
+}
+interface DurableObjectState {
+  readonly storage: {
+    readonly sql: {
+      exec(
+        query: string,
+        ...params: (string | number | null)[]
+      ): { toArray(): unknown[] };
+    };
+  };
 }
 
 const maxSockets = DEFAULT_LIMITS.maxSessions * 2 + 8;
@@ -89,14 +102,39 @@ class WorkerSocket implements HubSocket {
   }
 }
 
+/**
+ * Charts load the first time a song is needed, then stay cached. Loading the
+ * whole catalog up front would exceed the Workers subrequest limit.
+ */
+function catalogLoader(env: Env) {
+  const songs = new Map<string, Promise<RoomSong>>();
+  return (id: string): Promise<RoomSong | undefined> => {
+    const entry = SONGS.find((song) => song.id === id);
+    if (!entry) return Promise.resolve(undefined);
+    let song = songs.get(id);
+    if (!song) {
+      song = loadCatalogSong(entry, async (path) => {
+        const response = await env.ASSETS.fetch(
+          new URL(path, "https://assets.invalid"),
+        );
+        if (!response.ok) throw new Error(`${path}: ${response.status}`);
+        return response.arrayBuffer();
+      });
+      songs.set(id, song);
+      // Retry on the next request if this load failed.
+      song.catch(() => songs.delete(id));
+    }
+    return song;
+  };
+}
+
 export class Lobby {
   readonly #sockets = new Set<WorkerSocket>();
-  readonly #songs = new Map<string, Promise<RoomSong>>();
   readonly #hub: ReturnType<typeof createHub>;
-  readonly #env: Env;
+  readonly #loadSong: (id: string) => Promise<RoomSong | undefined>;
 
   constructor(_state: unknown, env: Env) {
-    this.#env = env;
+    this.#loadSong = catalogLoader(env);
     this.#hub = createHub({
       limits: DEFAULT_LIMITS,
       loadSong: (id) => this.#loadSong(id),
@@ -105,29 +143,6 @@ export class Lobby {
           if (socket.topics.has(topic)) socket.send(text);
       },
     });
-  }
-
-  /**
-   * Charts load when a host first picks the song, then stay cached. Loading
-   * the whole catalog up front would exceed the Workers subrequest limit.
-   */
-  #loadSong(id: string): Promise<RoomSong | undefined> {
-    const entry = SONGS.find((song) => song.id === id);
-    if (!entry) return Promise.resolve(undefined);
-    let song = this.#songs.get(id);
-    if (!song) {
-      song = loadCatalogSong(entry, async (path) => {
-        const response = await this.#env.ASSETS.fetch(
-          new URL(path, "https://assets.invalid"),
-        );
-        if (!response.ok) throw new Error(`${path}: ${response.status}`);
-        return response.arrayBuffer();
-      });
-      this.#songs.set(id, song);
-      // Retry on the next pick if this load failed.
-      song.catch(() => this.#songs.delete(id));
-    }
-    return song;
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -161,12 +176,40 @@ export class Lobby {
   }
 }
 
+/** One instance holds every score in its SQLite storage. */
+export class Leaderboard {
+  readonly #api: ReturnType<typeof createLeaderboardApi>;
+
+  constructor(state: DurableObjectState, env: Env) {
+    const { sql } = state.storage;
+    this.#api = createLeaderboardApi({
+      store: new LeaderboardStore({
+        run: (query, ...params) => {
+          sql.exec(query, ...params).toArray();
+        },
+        all<T>(query: string, ...params: (string | number | null)[]) {
+          return sql.exec(query, ...params).toArray() as T[];
+        },
+      }),
+      loadSong: catalogLoader(env),
+    });
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    return (await this.#api(request)) ?? new Response(null, { status: 404 });
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (pathname === "/healthz") return new Response("ok");
     if (pathname === "/ws")
       return env.LOBBY.get(env.LOBBY.idFromName("lobby")).fetch(request);
+    if (pathname.startsWith("/api/leaderboard"))
+      return env.LEADERBOARD.get(env.LEADERBOARD.idFromName("global")).fetch(
+        request,
+      );
     if (pathname.startsWith("/api/"))
       return new Response(null, { status: 404 });
     return env.ASSETS.fetch(request);

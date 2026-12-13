@@ -33,6 +33,7 @@ function next<K extends ServerMessage["type"]>(
 
 test("Bun server runs a full match and replays buffered input after reconnect", async () => {
   const { server, stop } = await startServer({
+    leaderboardDb: ":memory:",
     port: 0,
     hostname: "127.0.0.1",
   });
@@ -200,6 +201,7 @@ test("Bun server runs a full match and replays buffered input after reconnect", 
 
 test("drops invalid messages and rejects incompatible protocol or engine versions in English", async () => {
   const { server, stop } = await startServer({
+    leaderboardDb: ":memory:",
     port: 0,
     hostname: "127.0.0.1",
   });
@@ -254,6 +256,7 @@ test("drops invalid messages and rejects incompatible protocol or engine version
 test("server caps sessions, rooms and the retained chart budget across connections", async () => {
   const chart = normalizeChart({ notes: [{ t: 100, lane: 0, len: 0 }] });
   const { server, stop } = await startServer({
+    leaderboardDb: ":memory:",
     port: 0,
     hostname: "127.0.0.1",
     limits: {
@@ -328,6 +331,7 @@ test("server caps sessions, rooms and the retained chart budget across connectio
 
 test("server rejects oversized queued socket work before decoding", async () => {
   const { server, stop } = await startServer({
+    leaderboardDb: ":memory:",
     port: 0,
     hostname: "127.0.0.1",
     limits: { maxQueuedBytes: 512 },
@@ -399,6 +403,7 @@ test("a previous protocol error tells the client to reload without reconnecting"
 
 test("the host kicks a guest, who leaves the room and can no longer act in it", async () => {
   const { server, stop } = await startServer({
+    leaderboardDb: ":memory:",
     port: 0,
     hostname: "127.0.0.1",
   });

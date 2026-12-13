@@ -5,7 +5,7 @@ import {
   chartSchema,
   chartSetSchema,
   difficultySchema,
-  laneSchema,
+  inputSchema,
   MAX_MESSAGE_BYTES,
   songTimeSchema,
 } from "./chart.ts";
@@ -15,6 +15,7 @@ export {
   chartSchema,
   chartSetSchema,
   difficultySchema,
+  inputSchema,
   laneSchema,
   MAX_CUSTOM_CHART_NOTES,
   MAX_MESSAGE_BYTES,
@@ -23,6 +24,7 @@ export {
   type WireChart,
   type WireChartSet,
 } from "./chart.ts";
+export * from "./leaderboard.ts";
 
 export const PROTOCOL_VERSION = 2;
 export const INCOMPATIBLE_VERSION_CLOSE_CODE = 4002;
@@ -44,15 +46,6 @@ const serverTime = z.number().nonnegative();
 const count = z.int().nonnegative();
 const accuracy = z.number().min(0).max(1);
 const sequence = z.int().nonnegative();
-
-export const inputSchema = z.discriminatedUnion("kind", [
-  z.strictObject({
-    kind: z.literal(["down", "up"]),
-    t: songTimeSchema,
-    lane: laneSchema,
-  }),
-  z.strictObject({ kind: z.literal("power"), t: songTimeSchema }),
-]) satisfies z.ZodType<Input>;
 
 function orderedInputs(inputs: Input[]): boolean {
   let previous = -Infinity;

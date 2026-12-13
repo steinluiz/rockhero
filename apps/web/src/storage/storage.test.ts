@@ -32,6 +32,7 @@ test("migrates settings and original seconds-based recordings without overwritin
     volume: 35,
     customUrl: "https://youtu.be/abcdefghijk",
     mpName: "Bia",
+    playerToken: expect.stringMatching(/^[0-9a-f-]{36}$/),
     extensionKey: "keep me",
   });
   expect(store.loadRecorded("abcdefghijk", "medium")?.notes).toEqual([
@@ -58,7 +59,10 @@ test("keeps settings in memory when the browser denies storage access", () => {
       throw new Error("blocked");
     },
   });
-  expect(store.loadSettings()).toEqual(DEFAULT_SETTINGS);
+  const { playerToken } = store.loadSettings();
+  expect(store.loadSettings()).toEqual({ ...DEFAULT_SETTINGS, playerToken });
+  // The leaderboard id is made once, then kept.
+  expect(playerToken).toMatch(/^[0-9a-f-]{36}$/);
   store.saveSettings({ ...store.loadSettings(), volume: 15 });
   expect(store.loadSettings().volume).toBe(15);
 });

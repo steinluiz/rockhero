@@ -8,9 +8,15 @@
     "run_worker_first": ["/ws", "/healthz", "/api/*"]
   },
   "durable_objects": {
-    "bindings": [{ "name": "LOBBY", "class_name": "Lobby" }]
+    "bindings": [
+      { "name": "LOBBY", "class_name": "Lobby" },
+      { "name": "LEADERBOARD", "class_name": "Leaderboard" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Lobby"] },
+    { "tag": "v2", "new_sqlite_classes": ["Leaderboard"] }
+  ],
   "routes": [
     { "pattern": "rockhero.site", "custom_domain": true },
     { "pattern": "www.rockhero.site", "custom_domain": true }

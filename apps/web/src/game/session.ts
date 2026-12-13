@@ -102,6 +102,8 @@ export interface GameResult {
   readonly mode: GameMode;
   readonly stats: Stats;
   readonly recorded: readonly Note[];
+  /** A solo play run's inputs as the engine judged them: its replay. */
+  readonly inputs: readonly Input[];
   readonly quit: boolean;
   readonly quitAt: number | null;
   /** How early (<0) or late (>0) hits landed, after the current input offset. */
@@ -179,6 +181,7 @@ export class GameSession {
   private phaseBeforePause: HighwayPhase = "idle";
   private chart: Chart = EMPTY_CHART;
   private recorded: Note[] = [];
+  private runInputs: Input[] = [];
   private readonly hitDeltas: number[] = [];
   private snapshot: GameSnapshot;
   private lastSnapshot = -Infinity;
@@ -312,6 +315,7 @@ export class GameSession {
       offsets: this.offsets,
     });
     this.recorded = [];
+    this.runInputs = [];
     this.hitDeltas.length = 0;
     this.recordStarts.fill(null);
     this.queued.length = 0;
@@ -561,6 +565,7 @@ export class GameSession {
       mode: this.settings.mode,
       stats: this.engine.stats,
       recorded: this.recorded,
+      inputs: this.runInputs,
       quit,
       quitAt,
       timing:
@@ -709,6 +714,7 @@ export class GameSession {
           this.engaged[input.lane] = input.kind === "down";
         }
         const effective = this.engine.queue(input);
+        if (!this.settings.multiplayer) this.runInputs.push(effective);
         if (effective.t > this.lastQueuedTime)
           this.lastQueuedTime = effective.t;
         if (this.settings.multiplayer) {

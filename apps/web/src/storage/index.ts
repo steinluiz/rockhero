@@ -17,6 +17,8 @@ export interface Settings {
   offsets: Record<string, number>;
   customUrl: string;
   mpName: string;
+  /** This browser's secret leaderboard id; the server keeps only its hash. */
+  playerToken: string;
   volume: number;
   muted: boolean;
   audioLatencyMs: number;
@@ -48,6 +50,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   offsets: {},
   customUrl: "",
   mpName: "",
+  playerToken: "",
   volume: 40,
   muted: false,
   audioLatencyMs: 0,
@@ -93,6 +96,8 @@ const PREFIX = `gh:v${VERSION}:`;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+const PLAYER_TOKEN = /^[0-9a-f-]{36}$/;
+
 export class GameStorage {
   private readonly storage: StoragePort | undefined;
   private readonly inMemory = new Map<string, string>();
@@ -113,7 +118,10 @@ export class GameStorage {
       ...(isRecord(data) ? data : {}),
     };
     settings.keys = normalizeBindings(settings.keys);
-    if (current === undefined && isRecord(legacy)) this.saveSettings(settings);
+    const fresh = !PLAYER_TOKEN.test(String(settings.playerToken));
+    if (fresh) settings.playerToken = crypto.randomUUID();
+    if (fresh || (current === undefined && isRecord(legacy)))
+      this.saveSettings(settings);
     return settings;
   }
 

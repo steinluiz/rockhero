@@ -95,11 +95,11 @@ export async function runSuite(browser: Browser, base: string) {
     await page.keyboard.press("ArrowRight");
     // The page opens in English; Portuguese is one click away and sticks.
     assert.equal(await page.locator("html").getAttribute("lang"), "en");
-    await page.locator('#language [data-language="pt-BR"]').click();
+    await page.locator("#language").selectOption("pt-BR");
     assert.equal(await page.locator("html").getAttribute("lang"), "pt-BR");
     await page.getByRole("heading", { name: ptBR.ui.settings }).waitFor();
     await page.getByText(ptBR.ui.language, { exact: true }).waitFor();
-    await page.locator('#language [data-language="en"]').click();
+    await page.locator("#language").selectOption("en");
     await page.getByText(ui.language, { exact: true }).waitFor();
     await page.keyboard.press("Escape");
     await page.locator("dialog[open]").waitFor({ state: "detached" });
@@ -298,10 +298,31 @@ export async function runSuite(browser: Browser, base: string) {
         ) >=
           hits * 50,
       );
-      if (song === SONGS[0]) await shot(page, "results");
+      if (song === SONGS[0]) {
+        // The first run asks for a name; the server replays it and ranks it.
+        const post = page.locator("#results .run-post");
+        await post.locator("input").fill("E2E");
+        await post.locator('button[type="submit"]').click();
+        await post.locator(".rank").waitFor();
+        assert.equal(
+          await post.locator(".rank span").textContent(),
+          ui.leaderboard.rank(1, 1),
+        );
+        await shot(page, "results");
+      }
       console.log(song.title, stats.join(" / "));
       await button(page, ui.menu).dispatchEvent("click");
     }
+    await button(page, ui.leaderboard.tab).click();
+    await page
+      .locator(`#lbScope button:has-text("${ui.leaderboard.overall}")`)
+      .click();
+    await page.locator("#lbList li.you").waitFor();
+    assert.equal(
+      await page.locator("#lbList li.you .name b").textContent(),
+      "E2E",
+    );
+    await shot(page, "leaderboard");
     await done(page);
   }
 
@@ -397,10 +418,10 @@ export async function runSuite(browser: Browser, base: string) {
     await button(page, ui.calibrate).click();
     await button(page, ui.tap).focus();
     await page.keyboard.press("Space");
-    await page.getByText(/^1 beats/).waitFor();
+    await page.getByText(/^1 beat · /).waitFor();
     await button(page, ui.tapVisual).focus();
     await page.keyboard.press("Space");
-    assert.equal(await page.getByText(/beats · .* ms spread/).count(), 0);
+    assert.equal(await page.getByText(/beats? · .* ms spread/).count(), 0);
     for (let i = 0; i < 9; i++) {
       await page.evaluate((i) => {
         for (const [type, ts] of [

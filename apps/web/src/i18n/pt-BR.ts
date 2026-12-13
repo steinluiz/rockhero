@@ -162,6 +162,28 @@ export const ptBR: Messages = {
     disconnected: "Conexão com o servidor caiu. Tente entrar de novo.",
     playing: "tocando…",
     left: "saiu",
+    leaderboard: {
+      tab: "Ranking",
+      week: "Semana",
+      all: "Todos os tempos",
+      overall: "Geral",
+      empty: "Ninguém pontuou ainda. Seja o primeiro!",
+      loading: "Carregando…",
+      failed: "Não consegui carregar o ranking.",
+      resets: "O ranking da semana recomeça toda segunda às 00:00 UTC.",
+      songs: (count: number) =>
+        count === 1 ? "1 música" : `${count} músicas`,
+      name: "Seu nome no ranking",
+      post: "Enviar score",
+      posting: "Enviando seu score…",
+      rank: (week: number, all: number) =>
+        `#${week} na semana · #${all} de todos os tempos`,
+      newBest: "Novo recorde pessoal!",
+      postFailed: "Não consegui enviar seu score.",
+      chartChanged:
+        "O chart dessa música mudou. Recarregue a página para enviar scores.",
+      tooFast: "Espere alguns segundos para enviar de novo.",
+    },
     rankDetail: (accuracy: number, combo: number) =>
       `${Math.round(accuracy * 100)}% · combo ${combo}`,
     waitEnd: "Esperando os outros terminarem…",
