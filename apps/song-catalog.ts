@@ -2492,6 +2492,71 @@ export const SONGS = [
     cover: "/songs/american-boy/album.jpg",
     charter: "Pix_",
   },
+  {
+    id: "psychosocial",
+    title: "Psychosocial",
+    artist: "Slipknot",
+    album: "All Hope Is Gone",
+    year: 2008,
+    videoId: "5abamRO41fE",
+    // Synced automatically on 2026-12-13 (residual 0 ms).
+    offsetMs: 1519,
+    chart: "/songs/psychosocial/notes.mid",
+    cover: "/songs/psychosocial/album.jpg",
+    charter: "Harmonix",
+  },
+  {
+    id: "wait-and-bleed",
+    title: "Wait and Bleed",
+    artist: "Slipknot",
+    album: "Slipknot",
+    year: 1999,
+    videoId: "Rvy2UKL9-8c",
+    // Synced automatically on 2026-12-13 (residual 3 ms).
+    offsetMs: -4287,
+    chart: "/songs/wait-and-bleed/notes.mid",
+    cover: "/songs/wait-and-bleed/album.jpg",
+    charter: "Harmonix",
+  },
+  {
+    id: "sulfur",
+    title: "Sulfur",
+    artist: "Slipknot",
+    album: "All Hope Is Gone",
+    year: 2008,
+    videoId: "EOU2HjLCgJA",
+    // Synced automatically on 2026-12-13 (residual 0 ms).
+    offsetMs: -4990,
+    chart: "/songs/sulfur/notes.mid",
+    cover: "/songs/sulfur/album.jpg",
+    charter: "Harmonix",
+  },
+  {
+    id: "snuff",
+    title: "Snuff",
+    artist: "Slipknot",
+    album: "All Hope Is Gone",
+    year: 2008,
+    videoId: "aERu-n0sKbA",
+    // Synced automatically on 2026-12-13 (residual 1 ms).
+    offsetMs: -1742,
+    chart: "/songs/snuff/notes.mid",
+    cover: "/songs/snuff/album.jpg",
+    charter: "Harmonix",
+  },
+  {
+    id: "bring-back-the-color",
+    title: "BRING BACK THE COLOR",
+    artist: "San Holo, AURORA",
+    album: "EXISTENTIAL DANCE MUSIC",
+    year: 2023,
+    videoId: "wNsbW-pQGBA",
+    // Synced automatically on 2026-12-13 (residual 0 ms).
+    offsetMs: -2000,
+    chart: "/songs/bring-back-the-color/notes.chart",
+    cover: "/songs/bring-back-the-color/album.jpg",
+    charter: "NHBageL",
+  },
 ];
 
 export type CatalogSong = (typeof SONGS)[number];
