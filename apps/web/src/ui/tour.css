@@ -1907,12 +1907,17 @@ dialog .close {
   color: var(--red);
   font: 400 15px var(--pen);
 }
+/* Scrolls by wheel, touch or keys without drawing a bar; the tilted first row
+   gets room in the padding instead of a sideways scroll. */
 #lbBoard .ranking {
   max-height: min(40dvh, 420px);
-  overflow: auto;
+  overflow: hidden auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  padding: 4px 3%;
+  scrollbar-width: none;
+  padding: 8px 4%;
+}
+#lbBoard .ranking::-webkit-scrollbar {
+  display: none;
 }
 #lbBoard .ranking li {
   padding: 7px 4%;
