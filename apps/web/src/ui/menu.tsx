@@ -41,10 +41,13 @@ export function Difficulties({
   value,
   choose,
   id,
+  available,
 }: {
   value: Difficulty;
   choose?: (diff: Difficulty) => void;
   id: string;
+  /** The levels that can be picked; all of them when absent. */
+  available?: readonly Difficulty[] | null;
 }) {
   return (
     <div id={id} className="segmented">
@@ -55,7 +58,7 @@ export function Difficulties({
           data-diff={d.id}
           aria-pressed={value === d.id}
           className={value === d.id ? "active" : ""}
-          disabled={!choose}
+          disabled={!choose || (available ? !available.includes(d.id) : false)}
           onClick={() => choose?.(d.id)}
         >
           {ui.difficulties[d.id]}
@@ -121,7 +124,7 @@ function navigate(event: KeyboardEvent) {
   if (vertical || event.key === "ArrowLeft" || event.key === "ArrowRight") {
     const buttons = Array.from(
       document.querySelectorAll<HTMLButtonElement>(
-        vertical ? "#songList button" : "#difficulties button",
+        vertical ? "#songList button" : "#difficulties button:enabled",
       ),
     );
     const current = buttons.findIndex((button) =>
@@ -398,7 +401,8 @@ export function Menu({
           </span>
           <Difficulties
             id="difficulties"
-            value={s.difficulty}
+            value={library.difficulty}
+            available={library.available}
             choose={(difficulty) => updateSettings({ difficulty })}
           />
         </div>

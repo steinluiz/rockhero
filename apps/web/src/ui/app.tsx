@@ -76,7 +76,7 @@ export function App({ accelerated }: { accelerated: boolean }) {
     screen,
     song.id,
     song.videoId,
-    settings.difficulty,
+    library.difficulty,
     library.source,
     chart,
   ]);
@@ -133,7 +133,7 @@ export function App({ accelerated }: { accelerated: boolean }) {
       runtime.game.start({
         mode,
         ...(base ? { chart: base } : {}),
-        difficulty: settings.difficulty,
+        difficulty: library.difficulty,
         videoId: song.videoId,
         adjustableOffset: adjustable,
         offsets: offsetsFor(settings, song, adjustable),
@@ -141,20 +141,20 @@ export function App({ accelerated }: { accelerated: boolean }) {
         onOffsetChange: (value) => changeOffset(song.id, value),
         onEnd: (r) => {
           if (r.mode === "record" && r.recorded.length && song.videoId) {
-            library.saveRecorded(song.videoId, settings.difficulty, r.recorded);
+            library.saveRecorded(song.videoId, library.difficulty, r.recorded);
             updateSettings({ source: "recorded" });
           }
           setResult({
             run: r,
             title: song.title,
-            difficulty: diffLabel(settings.difficulty),
+            difficulty: diffLabel(library.difficulty),
             ranked:
               r.mode === "play" &&
               !r.quit &&
               r.stats.hits > 0 &&
               song.id !== "custom" &&
               chart
-                ? { songId: song.id, difficulty: settings.difficulty, chart }
+                ? { songId: song.id, difficulty: library.difficulty, chart }
                 : null,
           });
           show("results");
@@ -253,7 +253,7 @@ export function App({ accelerated }: { accelerated: boolean }) {
                         ? null
                         : { id: song.id, title: song.title }
                     }
-                    difficulty={settings.difficulty}
+                    difficulty={library.difficulty}
                     settings={settings}
                   />
                 </>

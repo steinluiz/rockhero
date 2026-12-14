@@ -7,6 +7,7 @@ import {
 } from "@gh/charts";
 import type { Chart, Difficulty } from "@gh/engine";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { nearestDifficulty } from "../../../chart-selection.ts";
 import { type CatalogSong, SONGS } from "../../../song-catalog.ts";
 import { parseVideoId } from "../audio/index.ts";
 import { errorText, setLocale, ui } from "../i18n/index.ts";
@@ -92,6 +93,8 @@ export const readChart = async (file: File) => {
     : parseChartFile(text);
 };
 
+const LEVELS = DIFFICULTIES.map(({ id }) => id);
+
 export function useLibrary(s: Settings) {
   const song = selectedSong(s);
   const [official, setOfficial] = useState<{
@@ -118,15 +121,25 @@ export function useLibrary(s: Settings) {
     };
   }, [s.songId]);
   const loaded = official?.id === song.id ? official : null;
+  // Some catalog songs only chart a few levels. They play the closest one;
+  // the saved preference stays for the songs that have it.
+  const parsed = song.id === "custom" ? undefined : loaded?.data?.charts;
+  const available = parsed
+    ? LEVELS.filter((level) => parsed[level]?.notes.length)
+    : null;
+  const difficulty =
+    available?.length && !available.includes(s.difficulty)
+      ? nearestDifficulty(available, s.difficulty)
+      : s.difficulty;
   function recording(videoId: string, diff: Difficulty) {
     return (
       recordings[`${videoId}:${diff}`] ?? storage.loadRecorded(videoId, diff)
     );
   }
-  const recorded = song.videoId ? recording(song.videoId, s.difficulty) : null;
+  const recorded = song.videoId ? recording(song.videoId, difficulty) : null;
   const charts = {
-    official: loaded?.data?.charts[s.difficulty],
-    imported: imports[song.id]?.charts[s.difficulty],
+    official: loaded?.data?.charts[difficulty],
+    imported: imports[song.id]?.charts[difficulty],
     recorded,
   };
   // Catalog songs always play their official chart; only the custom song
@@ -140,6 +153,10 @@ export function useLibrary(s: Settings) {
           s.source);
   return {
     song,
+    /** The level this song plays: the saved one, or its closest. */
+    difficulty,
+    /** The levels this catalog song charts; null until it loads, and for custom. */
+    available,
     charts,
     source,
     chart: charts[source],
