@@ -1,9 +1,11 @@
+import type { Chart, Difficulty } from "@gh/engine";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SONGS } from "../../../song-catalog.ts";
 import type { GameResult } from "../game/index.ts";
 import { errorText, invalidVideo, ui } from "../i18n/index.ts";
 import { isOffsetAdjustable, offsetsFor } from "../storage/index.ts";
 import { Calibration } from "./calibration.tsx";
+import { LeaderboardBoard, RunPost } from "./leaderboard.tsx";
 import {
   changeOffset,
   diffLabel,
@@ -44,6 +46,8 @@ export function App({ accelerated }: { accelerated: boolean }) {
     run: GameResult;
     title: string;
     difficulty: string;
+    /** Set when the run can go on the leaderboard. */
+    ranked: { songId: string; difficulty: Difficulty; chart: Chart } | null;
   } | null>(null);
   const mp = useMultiplayer(runtime, show);
   const { song, chart } = library;
@@ -72,7 +76,7 @@ export function App({ accelerated }: { accelerated: boolean }) {
     screen,
     song.id,
     song.videoId,
-    settings.difficulty,
+    library.difficulty,
     library.source,
     chart,
   ]);
@@ -129,7 +133,7 @@ export function App({ accelerated }: { accelerated: boolean }) {
       runtime.game.start({
         mode,
         ...(base ? { chart: base } : {}),
-        difficulty: settings.difficulty,
+        difficulty: library.difficulty,
         videoId: song.videoId,
         adjustableOffset: adjustable,
         offsets: offsetsFor(settings, song, adjustable),
@@ -137,13 +141,21 @@ export function App({ accelerated }: { accelerated: boolean }) {
         onOffsetChange: (value) => changeOffset(song.id, value),
         onEnd: (r) => {
           if (r.mode === "record" && r.recorded.length && song.videoId) {
-            library.saveRecorded(song.videoId, settings.difficulty, r.recorded);
+            library.saveRecorded(song.videoId, library.difficulty, r.recorded);
             updateSettings({ source: "recorded" });
           }
           setResult({
             run: r,
             title: song.title,
-            difficulty: diffLabel(settings.difficulty),
+            difficulty: diffLabel(library.difficulty),
+            ranked:
+              r.mode === "play" &&
+              !r.quit &&
+              r.stats.hits > 0 &&
+              song.id !== "custom" &&
+              chart
+                ? { songId: song.id, difficulty: library.difficulty, chart }
+                : null,
           });
           show("results");
         },
@@ -222,18 +234,29 @@ export function App({ accelerated }: { accelerated: boolean }) {
                 </nav>
               </header>
               {screen === "menu" ? (
-                <Menu
-                  settings={settings}
-                  library={library}
-                  ready={!!runtime}
-                  start={start}
-                  status={
-                    previewError
-                      ? { message: previewError, error: true }
-                      : status
-                  }
-                  setStatus={setStatus}
-                />
+                <>
+                  <Menu
+                    settings={settings}
+                    library={library}
+                    ready={!!runtime}
+                    start={start}
+                    status={
+                      previewError
+                        ? { message: previewError, error: true }
+                        : status
+                    }
+                    setStatus={setStatus}
+                  />
+                  <LeaderboardBoard
+                    song={
+                      song.id === "custom"
+                        ? null
+                        : { id: song.id, title: song.title }
+                    }
+                    difficulty={library.difficulty}
+                    settings={settings}
+                  />
+                </>
               ) : (
                 <Lobby
                   previewError={previewError}
@@ -255,6 +278,15 @@ export function App({ accelerated }: { accelerated: boolean }) {
               updateSettings({
                 audioLatencyMs: settings.audioLatencyMs + ms,
               })
+            }
+            leaderboard={
+              result.ranked && (
+                <RunPost
+                  result={result.run}
+                  {...result.ranked}
+                  settings={settings}
+                />
+              )
             }
           />
         ) : screen === "mpResults" ? (

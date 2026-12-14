@@ -4,6 +4,7 @@ import {
   decodeClientFrame,
   INCOMPATIBLE_VERSION_CLOSE_CODE,
   MAX_MESSAGE_BYTES,
+  type MatchRun,
   PROTOCOL_VERSION,
   ROOM_CODE_ALPHABET,
   type ServerMessage,
@@ -18,6 +19,7 @@ import {
   roomNotFound,
   serverBusy,
 } from "../../../server-messages.ts";
+import { matchRuns } from "../leaderboard/api.ts";
 import {
   type Room,
   type RoomAction,
@@ -61,6 +63,8 @@ interface Session {
   readonly id: string;
   readonly token: string;
   name: string;
+  /** The leaderboard token the client sent, if any. */
+  player: string | undefined;
   socket: HubSocket | null;
   room: RoomEntry | null;
   expiry: Timer | null;
@@ -97,6 +101,8 @@ export interface HubOptions {
   ) => RoomSong | undefined | Promise<RoomSong | undefined>;
   /** Sends one text frame to every socket subscribed to the topic. */
   readonly publish: (topic: string, text: string) => void;
+  /** Receives a finished match's runs that count on the leaderboard. */
+  readonly onMatchRuns?: (runs: MatchRun[]) => void;
 }
 
 const encoder = new TextEncoder();
@@ -144,7 +150,12 @@ export function newConnection(): Connection {
 }
 
 /** Sessions, rooms and matches for one server process, independent of the runtime. */
-export function createHub({ limits, loadSong, publish: emit }: HubOptions) {
+export function createHub({
+  limits,
+  loadSong,
+  publish: emit,
+  onMatchRuns,
+}: HubOptions) {
   const maxRooms = Math.min(limits.maxRooms, ROOM_CODE_ALPHABET.length ** 4);
   const rooms = new Map<string, RoomEntry>();
   const sessions = new Map<string, Session>();
@@ -232,6 +243,11 @@ export function createHub({ limits, loadSong, publish: emit }: HubOptions) {
       case "clearEngines":
         entry.scoring = null;
         break;
+      case "recordResults": {
+        const runs = matchRuns(entry.room, (id) => sessions.get(id)?.player);
+        if (runs.length) onMatchRuns?.(runs);
+        break;
+      }
       case "score": {
         const stats = entry.scoring?.update(
           effect.id,
@@ -284,6 +300,7 @@ export function createHub({ limits, loadSong, publish: emit }: HubOptions) {
       id,
       name,
       token: crypto.randomUUID(),
+      player: message.player,
       socket,
       room: null,
       expiry: null,
@@ -293,6 +310,7 @@ export function createHub({ limits, loadSong, publish: emit }: HubOptions) {
     const replaced = session.socket;
     session.socket = socket;
     session.name = name;
+    session.player = message.player ?? session.player;
     socket.data.session = session;
     sessions.set(id, session);
     tokens.set(session.token, session);

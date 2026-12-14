@@ -5,3 +5,4 @@ playwright/.cache/
 blob-report/
 test-results/
 .wrangler
+apps/server/data

@@ -1,5 +1,8 @@
 import { MAX_MESSAGE_BYTES } from "@gh/protocol";
 import { serverBusy } from "../../../server-messages.ts";
+import { createLeaderboardApi, recordRuns } from "../leaderboard/api.ts";
+import { openBunSql } from "../leaderboard/bun-sql.ts";
+import { LeaderboardStore } from "../leaderboard/store.ts";
 import { loadCatalog, loadCatalogSong } from "../rooms/catalog.ts";
 import { createAdmin } from "./admin.ts";
 import {
@@ -22,6 +25,13 @@ export interface ServerOptions {
    * one when running from source; a built server has no catalog to edit.
    */
   readonly adminToken?: string | null;
+  /**
+   * SQLite file for the leaderboard, or ":memory:". Defaults to
+   * GH_LEADERBOARD_DB or apps/server/data/leaderboard.sqlite.
+   */
+  readonly leaderboardDb?: string;
+  /** Minimum time between one player's runs; tests that finish fast lower it. */
+  readonly leaderboardSubmitIntervalMs?: number;
 }
 
 // The source file lives one level deeper than the bundled entry point.
@@ -78,10 +88,29 @@ export async function startServer(options: ServerOptions = {}) {
       catalog.set(entry.id, await loadCatalogSong(entry, readAsset));
     },
   });
+  const scores = new LeaderboardStore(
+    openBunSql(
+      options.leaderboardDb ??
+        (Bun.env.GH_LEADERBOARD_DB ||
+          Bun.fileURLToPath(new URL("data/leaderboard.sqlite", appRoot))),
+    ),
+  );
+  const leaderboard = createLeaderboardApi({
+    store: scores,
+    loadSong: async (id) => catalog.get(id),
+    ...(options.leaderboardSubmitIntervalMs !== undefined
+      ? { submitIntervalMs: options.leaderboardSubmitIntervalMs }
+      : {}),
+  });
   const hub = createHub({
     limits,
     loadSong: (id) => catalog.get(id),
     publish: (topic, text) => server.publish(topic, text),
+    onMatchRuns: (runs) => {
+      recordRuns(scores, runs, Date.now()).catch((error) =>
+        console.error("match runs not recorded", error),
+      );
+    },
   });
 
   const server = Bun.serve<Connection>({
@@ -92,6 +121,10 @@ export async function startServer(options: ServerOptions = {}) {
       if (pathname === "/healthz") return new Response("ok");
       if (pathname.startsWith("/api/admin/"))
         return (await admin(request)) ?? new Response(null, { status: 404 });
+      if (pathname.startsWith("/api/leaderboard"))
+        return (
+          (await leaderboard(request)) ?? new Response(null, { status: 404 })
+        );
       if (pathname === "/ws") {
         if (server.pendingWebSockets >= maxSockets)
           return new Response(serverBusy, { status: 503 });

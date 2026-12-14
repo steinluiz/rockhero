@@ -165,6 +165,25 @@ export const es: Messages = {
       "Se perdió la conexión con el servidor. Intenta entrar de nuevo.",
     playing: "tocando…",
     left: "salió",
+    leaderboard: {
+      tab: "Ranking",
+      week: "Esta semana",
+      all: "Histórico",
+      empty: "Todavía no hay puntuaciones. ¡Sé el primero!",
+      loading: "Cargando…",
+      failed: "No se pudo cargar el ranking.",
+      resets: "El ranking semanal se reinicia cada lunes a las 00:00 UTC.",
+      name: "Tu nombre en el ranking",
+      post: "Enviar puntuación",
+      posting: "Enviando tu puntuación…",
+      rank: (week: number, all: number) =>
+        `#${week} esta semana · #${all} histórico`,
+      newBest: "¡Nuevo récord personal!",
+      postFailed: "No se pudo enviar tu puntuación.",
+      chartChanged:
+        "El chart de esta canción cambió. Recarga la página para enviar puntuaciones.",
+      tooFast: "Espera unos segundos antes de volver a enviar.",
+    },
     rankDetail: (accuracy: number, combo: number) =>
       `${Math.round(accuracy * 100)}% · combo ${combo}`,
     waitEnd: "Esperando a que los demás terminen…",

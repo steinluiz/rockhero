@@ -163,6 +163,25 @@ export const en = {
     disconnected: "Lost the connection to the server. Try joining again.",
     playing: "playing…",
     left: "left",
+    leaderboard: {
+      tab: "Ranking",
+      week: "This week",
+      all: "All time",
+      empty: "No scores yet. Be the first!",
+      loading: "Loading…",
+      failed: "Couldn't load the leaderboard.",
+      resets: "The weekly board restarts every Monday at 00:00 UTC.",
+      name: "Your name on the leaderboard",
+      post: "Post score",
+      posting: "Posting your score…",
+      rank: (week: number, all: number) =>
+        `#${week} this week · #${all} all time`,
+      newBest: "New personal best!",
+      postFailed: "Couldn't post your score.",
+      chartChanged:
+        "This song's chart was updated. Reload the page to post scores.",
+      tooFast: "Wait a few seconds before posting again.",
+    },
     rankDetail: (accuracy: number, combo: number) =>
       `${Math.round(accuracy * 100)}% · combo ${combo}`,
     waitEnd: "Waiting for the others to finish…",

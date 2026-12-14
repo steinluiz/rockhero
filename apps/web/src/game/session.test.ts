@@ -1,6 +1,11 @@
 import { expect, test } from "bun:test";
 import { chartId, normalizeChart, parseJsonChart } from "@gh/charts";
-import { ENGINE_VERSION, type EngineEvent } from "@gh/engine";
+import {
+  ENGINE_VERSION,
+  Engine,
+  type EngineEvent,
+  type Stats,
+} from "@gh/engine";
 import type { Highway, HighwayFrame } from "@gh/highway";
 import {
   PROTOCOL_VERSION,
@@ -604,6 +609,13 @@ test("handles dense consecutive same-lane and alternating streams without drops"
   expect(ended[0]?.stats.misses).toBe(0);
   expect(ended[0]?.timing?.count).toBe(notes.length);
   expect(ended[0]?.timing?.medianMs).toBeCloseTo(10, 0);
+  // The run's inputs are its replay: the leaderboard server scores them alone.
+  const replay = new Engine(normalizeChart({ notes }), {
+    difficulty: "expert",
+  });
+  replay.processUpTo(replay.endTime, ended[0]?.inputs ?? []);
+  expect(ended[0]?.inputs).toHaveLength(notes.length * 2);
+  expect(replay.stats).toEqual(ended[0]?.stats as Stats);
   game.destroy();
 });
 

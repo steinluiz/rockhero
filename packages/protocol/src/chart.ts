@@ -1,4 +1,4 @@
-import type { Chart, Difficulty } from "@gh/engine";
+import type { Chart, Difficulty, Input } from "@gh/engine";
 import { z } from "zod";
 
 export const MAX_MESSAGE_BYTES = 5 * 1024 * 1024;
@@ -17,6 +17,15 @@ export const songTimeSchema = z
   .min(-MAX_SONG_TIME_MS)
   .max(MAX_SONG_TIME_MS);
 export const chartIdSchema = z.string().regex(/^[0-9a-f]{64}$/);
+
+export const inputSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal(["down", "up"]),
+    t: songTimeSchema,
+    lane: laneSchema,
+  }),
+  z.strictObject({ kind: z.literal("power"), t: songTimeSchema }),
+]) satisfies z.ZodType<Input>;
 
 const noteSchema = z
   .strictObject({

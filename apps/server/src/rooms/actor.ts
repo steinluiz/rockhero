@@ -162,7 +162,9 @@ export type RoomEffect =
       readonly type: "projectScores";
       readonly players: readonly (PlayerScore & { readonly through: number })[];
     }
-  | { readonly type: "clearEngines" };
+  | { readonly type: "clearEngines" }
+  /** The match is over: its final scores may go on the leaderboard. */
+  | { readonly type: "recordResults" };
 
 export interface RoomTransition {
   readonly room: Room | null;
@@ -244,6 +246,7 @@ function progress(room: Room, now: number): RoomTransition {
       { type: "cancelTimer", key: "scores" },
       { type: "cancelTimer", key: "deadline" },
       { type: "clearEngines" },
+      { type: "recordResults" },
       broadcast({ type: "results", players: results(next) }),
     ]);
   }

@@ -1,5 +1,5 @@
 import type { PlayerResult, PlayerScore } from "@gh/protocol";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   type GameResult,
   type HitTiming,
@@ -90,6 +90,7 @@ export function SoloResults({
   again,
   back,
   applyTiming,
+  leaderboard,
 }: {
   result: GameResult;
   title: string;
@@ -97,6 +98,8 @@ export function SoloResults({
   again: () => void;
   back: () => void;
   applyTiming: (ms: number) => void;
+  /** Where the run landed on the leaderboard, for runs that count. */
+  leaderboard?: ReactNode;
 }) {
   const { stats, recorded } = result;
   const record = result.mode === "record";
@@ -141,6 +144,7 @@ export function SoloResults({
                   </div>
                 ))}
               </div>
+              {leaderboard}
               <Timing timing={result.timing} apply={applyTiming} />
             </>
           )}

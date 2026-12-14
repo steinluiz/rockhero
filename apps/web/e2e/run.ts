@@ -4,7 +4,13 @@ import { createServer } from "vite";
 import { startServer } from "../../server/src/transport/server.ts";
 import { runSuite } from "./suite.ts";
 
-const server = await startServer({ hostname: "127.0.0.1", port: 0 });
+const server = await startServer({
+  hostname: "127.0.0.1",
+  port: 0,
+  leaderboardDb: ":memory:",
+  // Under the virtual clock, songs end seconds apart.
+  leaderboardSubmitIntervalMs: 0,
+});
 Bun.env.PORT = String(server.server.port);
 try {
   const vite = await createServer({
