@@ -169,13 +169,10 @@ export const es: Messages = {
       tab: "Ranking",
       week: "Esta semana",
       all: "Histórico",
-      overall: "General",
       empty: "Todavía no hay puntuaciones. ¡Sé el primero!",
       loading: "Cargando…",
       failed: "No se pudo cargar el ranking.",
       resets: "El ranking semanal se reinicia cada lunes a las 00:00 UTC.",
-      songs: (count: number) =>
-        count === 1 ? "1 canción" : `${count} canciones`,
       name: "Tu nombre en el ranking",
       post: "Enviar puntuación",
       posting: "Enviando tu puntuación…",

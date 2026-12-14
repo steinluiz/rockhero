@@ -1,4 +1,4 @@
-// /api/leaderboard: GET reads a board, POST /api/leaderboard/runs submits a run.
+// /api/leaderboard: GET reads a song's board, POST /api/leaderboard/runs submits a run.
 // The server never trusts a client's score: it replays the run's inputs
 // through the engine against its own copy of the chart.
 import { Engine } from "@gh/engine";
@@ -100,17 +100,16 @@ export function createLeaderboardApi({
     );
     if (!period.success) return fail(400, "invalid period");
     const songId = url.searchParams.get("song");
+    if (!songId) return fail(400, "missing song");
     const difficulty = difficultySchema.safeParse(
       url.searchParams.get("difficulty"),
     );
-    if (songId && !difficulty.success) return fail(400, "invalid difficulty");
+    if (!difficulty.success) return fail(400, "invalid difficulty");
     return json(
       store.board({
         period: period.data,
         now: now(),
-        ...(songId && difficulty.success
-          ? { song: { id: songId, difficulty: difficulty.data } }
-          : {}),
+        song: { id: songId, difficulty: difficulty.data },
       }),
     );
   }

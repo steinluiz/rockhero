@@ -38,17 +38,15 @@ export interface Run {
 export interface Board {
   readonly period: LeaderboardPeriod;
   readonly now: number;
-  /** A song board; without it, each player's bests summed over every song. */
-  readonly song?: { readonly id: string; readonly difficulty: string };
+  readonly song: { readonly id: string; readonly difficulty: string };
 }
 
 interface Row {
   player: string;
   name: string;
   score: number;
-  accuracy: number | null;
-  max_combo: number | null;
-  runs: number | null;
+  accuracy: number;
+  max_combo: number;
 }
 
 export class LeaderboardStore {
@@ -97,27 +95,16 @@ export class LeaderboardStore {
   board({ period, now, song }: Board): Leaderboard {
     const week = weekOf(now);
     const key = period === "week" ? week : "";
-    const rows = song
-      ? this.#sql.all<Row>(
-          `SELECT b.player, p.name, b.score, b.accuracy, b.max_combo, NULL AS runs
-           FROM bests b JOIN players p ON p.id = b.player
-           WHERE b.week = ? AND b.song = ? AND b.difficulty = ?
-           ORDER BY b.score DESC, b.at ASC LIMIT ?`,
-          key,
-          song.id,
-          song.difficulty,
-          LEADERBOARD_SIZE,
-        )
-      : this.#sql.all<Row>(
-          `SELECT b.player, p.name, SUM(b.score) AS score, NULL AS accuracy,
-             NULL AS max_combo, COUNT(*) AS runs
-           FROM bests b JOIN players p ON p.id = b.player
-           WHERE b.week = ?
-           GROUP BY b.player
-           ORDER BY score DESC, MIN(b.at) ASC LIMIT ?`,
-          key,
-          LEADERBOARD_SIZE,
-        );
+    const rows = this.#sql.all<Row>(
+      `SELECT b.player, p.name, b.score, b.accuracy, b.max_combo
+       FROM bests b JOIN players p ON p.id = b.player
+       WHERE b.week = ? AND b.song = ? AND b.difficulty = ?
+       ORDER BY b.score DESC, b.at ASC LIMIT ?`,
+      key,
+      song.id,
+      song.difficulty,
+      LEADERBOARD_SIZE,
+    );
     return {
       period,
       week,
@@ -127,9 +114,8 @@ export class LeaderboardStore {
           player: publicTag(row.player),
           name: row.name,
           score: row.score,
-          ...(row.accuracy === null ? {} : { accuracy: row.accuracy }),
-          ...(row.max_combo === null ? {} : { maxCombo: row.max_combo }),
-          ...(row.runs === null ? {} : { runs: row.runs }),
+          accuracy: row.accuracy,
+          maxCombo: row.max_combo,
         }),
       ),
     };

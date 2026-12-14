@@ -166,13 +166,10 @@ export const ptBR: Messages = {
       tab: "Ranking",
       week: "Semana",
       all: "Todos os tempos",
-      overall: "Geral",
       empty: "Ninguém pontuou ainda. Seja o primeiro!",
       loading: "Carregando…",
       failed: "Não consegui carregar o ranking.",
       resets: "O ranking da semana recomeça toda segunda às 00:00 UTC.",
-      songs: (count: number) =>
-        count === 1 ? "1 música" : `${count} músicas`,
       name: "Seu nome no ranking",
       post: "Enviar score",
       posting: "Enviando seu score…",

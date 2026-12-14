@@ -31,11 +31,9 @@ export interface LeaderboardEntry {
   readonly player: string;
   readonly name: string;
   readonly score: number;
-  /** Song boards: accuracy and max combo of the best run. */
-  readonly accuracy?: number;
-  readonly maxCombo?: number;
-  /** Overall boards: how many song and difficulty pairs add up the score. */
-  readonly runs?: number;
+  /** Accuracy and max combo of the best run. */
+  readonly accuracy: number;
+  readonly maxCombo: number;
 }
 
 export interface Leaderboard {

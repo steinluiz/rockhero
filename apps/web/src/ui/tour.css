@@ -1887,20 +1887,25 @@ dialog .close {
   padding: 7px 4px;
   font-size: clamp(14px, 1.2vw, 17px);
 }
-#lbBoard #lbScope button {
-  display: grid;
-  justify-items: center;
-  line-height: 1.05;
+#lbBoard .lb-song {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  margin: 0 0 2px 3%;
 }
-#lbBoard #lbScope .lb-song {
-  max-width: 100%;
+#lbBoard .lb-song b {
   overflow: hidden;
+  font: 400 clamp(17px, 1.5vw, 21px) / 1.1 var(--poster);
+  letter-spacing: 0.03em;
   text-overflow: ellipsis;
+  text-transform: uppercase;
   white-space: nowrap;
 }
-#lbBoard #lbScope small {
-  font: 400 12px var(--pen);
-  text-transform: none;
+#lbBoard .lb-song small {
+  flex: none;
+  color: var(--red);
+  font: 400 15px var(--pen);
 }
 #lbBoard .ranking {
   max-height: min(40dvh, 420px);

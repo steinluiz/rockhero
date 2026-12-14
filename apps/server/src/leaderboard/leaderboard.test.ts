@@ -118,11 +118,8 @@ test("the server scores the replay itself and keeps each player's best", async (
   expect(songBoard.entries[0]?.maxCombo).toBe(4);
   expect(songBoard.entries[0]?.player).toBe(better.player);
 
-  const overall = await board("period=all");
-  expect(overall.entries.map((e) => [e.name, e.score, e.runs])).toEqual([
-    ["P1", better.score, 1],
-    ["P0", run.score, 1],
-  ]);
+  // Every board is one song at one difficulty.
+  expect((await board("period=all")).entries).toBeUndefined();
 });
 
 test("the weekly board starts empty each Monday; all time keeps going", async () => {

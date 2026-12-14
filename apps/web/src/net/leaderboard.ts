@@ -54,13 +54,13 @@ export async function submitRun(run: {
 
 export function fetchLeaderboard(
   period: LeaderboardPeriod,
-  song?: { id: string; difficulty: Difficulty },
+  song: { id: string; difficulty: Difficulty },
 ): Promise<Leaderboard> {
-  const query = new URLSearchParams({ period });
-  if (song) {
-    query.set("song", song.id);
-    query.set("difficulty", song.difficulty);
-  }
+  const query = new URLSearchParams({
+    period,
+    song: song.id,
+    difficulty: song.difficulty,
+  });
   return request(`/api/leaderboard?${query}`);
 }
 

@@ -28,44 +28,54 @@ function usePlayerTag(token: string): string | null {
   return tag;
 }
 
-/** The home's right-hand column: the picked song's board, or the overall one. */
+/** The home's right-hand column: the picked song's board at its difficulty.
+ * The custom song never goes on a leaderboard, so it gets no column. */
 export function LeaderboardBoard({
   song,
-  difficulty,
-  settings,
+  ...props
 }: {
   /** The song picked in the setlist; null for the custom song. */
   song: { id: string; title: string } | null;
   difficulty: Difficulty;
   settings: Settings;
 }) {
+  return song && <SongBoard key={song.id} song={song} {...props} />;
+}
+
+function SongBoard({
+  song,
+  difficulty,
+  settings,
+}: {
+  song: { id: string; title: string };
+  difficulty: Difficulty;
+  settings: Settings;
+}) {
   const [period, setPeriod] = useState<LeaderboardPeriod>("week");
-  const [overall, setOverall] = useState(false);
-  const scoped = overall || !song ? null : { id: song.id, difficulty };
   const [board, setBoard] = useState<
     { key: string; data: Board } | { key: string; error: true } | null
   >(null);
-  const songId = scoped?.id ?? "";
-  const key = `${period}:${songId}:${difficulty}`;
+  const key = `${period}:${difficulty}`;
   const me = usePlayerTag(settings.playerToken);
   useEffect(() => {
     let current = true;
-    const id = `${period}:${songId}:${difficulty}`;
-    fetchLeaderboard(
-      period,
-      songId ? { id: songId, difficulty } : undefined,
-    ).then(
+    const id = `${period}:${difficulty}`;
+    fetchLeaderboard(period, { id: song.id, difficulty }).then(
       (data) => current && setBoard({ key: id, data }),
       () => current && setBoard({ key: id, error: true }),
     );
     return () => {
       current = false;
     };
-  }, [period, songId, difficulty]);
+  }, [period, song.id, difficulty]);
   const shown = board?.key === key ? board : null;
   return (
     <aside id="lbBoard" aria-labelledby="lbTitle">
       <h2 id="lbTitle">{ui.leaderboard.tab}</h2>
+      <p className="lb-song">
+        <b>{song.title}</b>
+        <small>{diffLabel(difficulty)}</small>
+      </p>
       <div className="segmented" id="lbPeriod">
         {(["week", "all"] as const).map((value) => (
           <button
@@ -78,27 +88,6 @@ export function LeaderboardBoard({
             {ui.leaderboard[value]}
           </button>
         ))}
-      </div>
-      <div className="segmented" id="lbScope">
-        {song && (
-          <button
-            type="button"
-            aria-pressed={!!scoped}
-            className={scoped ? "active" : ""}
-            onClick={() => setOverall(false)}
-          >
-            <span className="lb-song">{song.title}</span>
-            <small>{diffLabel(difficulty)}</small>
-          </button>
-        )}
-        <button
-          type="button"
-          aria-pressed={!scoped}
-          className={scoped ? "" : "active"}
-          onClick={() => setOverall(true)}
-        >
-          {ui.leaderboard.overall}
-        </button>
       </div>
       {!shown ? (
         <p className="hint">{ui.leaderboard.loading}</p>
@@ -113,11 +102,7 @@ export function LeaderboardBoard({
               <span className="pos">{entry.rank}</span>
               <span className="name">
                 <b>{entry.name}</b>
-                <small>
-                  {entry.runs !== undefined
-                    ? ui.leaderboard.songs(entry.runs)
-                    : ui.rankDetail(entry.accuracy ?? 0, entry.maxCombo ?? 0)}
-                </small>
+                <small>{ui.rankDetail(entry.accuracy, entry.maxCombo)}</small>
               </span>
               <b className="score">{scoreText(entry.score)}</b>
             </li>
