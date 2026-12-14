@@ -244,8 +244,7 @@ div#yt {
   container-type: inline-size;
 }
 #menu,
-#mp,
-#leaderboard {
+#mp {
   background: transparent;
   padding: 0;
   align-items: start;

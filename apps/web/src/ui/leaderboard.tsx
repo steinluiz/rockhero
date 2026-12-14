@@ -28,7 +28,8 @@ function usePlayerTag(token: string): string | null {
   return tag;
 }
 
-export function LeaderboardScreen({
+/** The home's right-hand column: the picked song's board, or the overall one. */
+export function LeaderboardBoard({
   song,
   difficulty,
   settings,
@@ -39,7 +40,7 @@ export function LeaderboardScreen({
   settings: Settings;
 }) {
   const [period, setPeriod] = useState<LeaderboardPeriod>("week");
-  const [overall, setOverall] = useState(!song);
+  const [overall, setOverall] = useState(false);
   const scoped = overall || !song ? null : { id: song.id, difficulty };
   const [board, setBoard] = useState<
     { key: string; data: Board } | { key: string; error: true } | null
@@ -63,7 +64,7 @@ export function LeaderboardScreen({
   }, [period, songId, difficulty]);
   const shown = board?.key === key ? board : null;
   return (
-    <section id="lbSheet" className="sheet" aria-labelledby="lbTitle">
+    <aside id="lbBoard" aria-labelledby="lbTitle">
       <h2 id="lbTitle">{ui.leaderboard.tab}</h2>
       <div className="segmented" id="lbPeriod">
         {(["week", "all"] as const).map((value) => (
@@ -79,14 +80,6 @@ export function LeaderboardScreen({
         ))}
       </div>
       <div className="segmented" id="lbScope">
-        <button
-          type="button"
-          aria-pressed={!scoped}
-          className={scoped ? "" : "active"}
-          onClick={() => setOverall(true)}
-        >
-          {ui.leaderboard.overall}
-        </button>
         {song && (
           <button
             type="button"
@@ -98,6 +91,14 @@ export function LeaderboardScreen({
             <small>{diffLabel(difficulty)}</small>
           </button>
         )}
+        <button
+          type="button"
+          aria-pressed={!scoped}
+          className={scoped ? "" : "active"}
+          onClick={() => setOverall(true)}
+        >
+          {ui.leaderboard.overall}
+        </button>
       </div>
       {!shown ? (
         <p className="hint">{ui.leaderboard.loading}</p>
@@ -124,7 +125,7 @@ export function LeaderboardScreen({
         </ol>
       )}
       {period === "week" && <p className="hint">{ui.leaderboard.resets}</p>}
-    </section>
+    </aside>
   );
 }
 

@@ -5,7 +5,7 @@ import type { GameResult } from "../game/index.ts";
 import { errorText, invalidVideo, ui } from "../i18n/index.ts";
 import { isOffsetAdjustable, offsetsFor } from "../storage/index.ts";
 import { Calibration } from "./calibration.tsx";
-import { LeaderboardScreen, RunPost } from "./leaderboard.tsx";
+import { LeaderboardBoard, RunPost } from "./leaderboard.tsx";
 import {
   changeOffset,
   diffLabel,
@@ -52,7 +52,7 @@ export function App({ accelerated }: { accelerated: boolean }) {
   const mp = useMultiplayer(runtime, show);
   const { song, chart } = library;
   const preview =
-    screen === "menu" || screen === "leaderboard"
+    screen === "menu"
       ? song.videoId
       : screen === "mp"
         ? mp.room?.song?.videoId
@@ -81,12 +81,7 @@ export function App({ accelerated }: { accelerated: boolean }) {
     chart,
   ]);
   useLayoutEffect(() => {
-    if (
-      !runtime ||
-      !preview ||
-      (screen !== "menu" && screen !== "mp" && screen !== "leaderboard")
-    )
-      return;
+    if (!runtime || !preview || (screen !== "menu" && screen !== "mp")) return;
     let current = true;
     const failed = (error: unknown) => {
       const message = videoError(error, preview);
@@ -175,7 +170,7 @@ export function App({ accelerated }: { accelerated: boolean }) {
     }
   }
   const playing = screen === "playing" || screen === "mpPlaying";
-  const menu = screen === "menu" || screen === "mp" || screen === "leaderboard";
+  const menu = screen === "menu" || screen === "mp";
   const track =
     screen === "mpPlaying" || screen === "mp" ? mp.room?.song : song;
   useLayoutEffect(() => {
@@ -236,39 +231,32 @@ export function App({ accelerated }: { accelerated: boolean }) {
                   >
                     {ui.multiplayer}
                   </button>
-                  <button
-                    type="button"
-                    aria-pressed={screen === "leaderboard"}
-                    className={screen === "leaderboard" ? "active" : ""}
-                    onClick={() => show("leaderboard")}
-                  >
-                    {ui.leaderboard.tab}
-                  </button>
                 </nav>
               </header>
-              {screen === "leaderboard" ? (
-                <LeaderboardScreen
-                  song={
-                    song.id === "custom"
-                      ? null
-                      : { id: song.id, title: song.title }
-                  }
-                  difficulty={settings.difficulty}
-                  settings={settings}
-                />
-              ) : screen === "menu" ? (
-                <Menu
-                  settings={settings}
-                  library={library}
-                  ready={!!runtime}
-                  start={start}
-                  status={
-                    previewError
-                      ? { message: previewError, error: true }
-                      : status
-                  }
-                  setStatus={setStatus}
-                />
+              {screen === "menu" ? (
+                <>
+                  <Menu
+                    settings={settings}
+                    library={library}
+                    ready={!!runtime}
+                    start={start}
+                    status={
+                      previewError
+                        ? { message: previewError, error: true }
+                        : status
+                    }
+                    setStatus={setStatus}
+                  />
+                  <LeaderboardBoard
+                    song={
+                      song.id === "custom"
+                        ? null
+                        : { id: song.id, title: song.title }
+                    }
+                    difficulty={settings.difficulty}
+                    settings={settings}
+                  />
+                </>
               ) : (
                 <Lobby
                   previewError={previewError}

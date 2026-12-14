@@ -313,7 +313,7 @@ export async function runSuite(browser: Browser, base: string) {
       console.log(song.title, stats.join(" / "));
       await button(page, ui.menu).dispatchEvent("click");
     }
-    await button(page, ui.leaderboard.tab).click();
+    // The home's right column ranks the picked song; switch it to every song.
     await page
       .locator(`#lbScope button:has-text("${ui.leaderboard.overall}")`)
       .click();

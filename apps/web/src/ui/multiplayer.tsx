@@ -41,7 +41,6 @@ import type { Runtime } from "./stage.tsx";
 
 export type Screen =
   | "menu"
-  | "leaderboard"
   | "mp"
   | "mpPlaying"
   | "playing"
