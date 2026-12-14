@@ -25,6 +25,22 @@ export const runSubmissionSchema = z.strictObject({
 });
 export type RunSubmission = z.infer<typeof runSubmissionSchema>;
 
+/**
+ * A multiplayer run, scored by the server during the match. It travels only
+ * between the server's own parts, never from a client.
+ */
+export const matchRunSchema = z.strictObject({
+  player: playerTokenSchema,
+  name: playerNameSchema,
+  songId: z.string().min(1).max(128),
+  difficulty: difficultySchema,
+  score: z.int().positive(),
+  accuracy: z.number().min(0).max(1),
+  maxCombo: z.int().nonnegative(),
+});
+export type MatchRun = z.infer<typeof matchRunSchema>;
+export const matchRunsSchema = z.array(matchRunSchema).max(64);
+
 export interface LeaderboardEntry {
   readonly rank: number;
   /** A short public tag of the player, to find yourself in the list. */

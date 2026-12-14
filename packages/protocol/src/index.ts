@@ -9,6 +9,7 @@ import {
   MAX_MESSAGE_BYTES,
   songTimeSchema,
 } from "./chart.ts";
+import { playerTokenSchema } from "./leaderboard.ts";
 
 export {
   chartIdSchema,
@@ -135,7 +136,13 @@ function message<const Type extends string, const Shape extends z.ZodRawShape>(
   return z.strictObject({ ...shape, type: z.literal(type), protocolVersion });
 }
 
-const helloFields = { name, engineVersion, token: token.optional() };
+const helloFields = {
+  name,
+  engineVersion,
+  token: token.optional(),
+  /** The browser's leaderboard token, so match scores count on its boards. */
+  player: playerTokenSchema.optional(),
+};
 /** Read handshake versions so callers can send a reload error for an incompatible peer. */
 export const helloHandshakeSchema = z.strictObject({
   ...helloFields,

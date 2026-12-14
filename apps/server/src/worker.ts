@@ -4,10 +4,10 @@
  * session and room lives in a single in-memory instance, as it does locally.
  * The catalog admin needs a filesystem, ffmpeg and yt-dlp, so it stays local.
  */
-import { MAX_MESSAGE_BYTES } from "@gh/protocol";
+import { MAX_MESSAGE_BYTES, matchRunsSchema } from "@gh/protocol";
 import { serverBusy } from "../../server-messages.ts";
 import { SONGS } from "../../song-catalog.ts";
-import { createLeaderboardApi } from "./leaderboard/api.ts";
+import { createLeaderboardApi, recordRuns } from "./leaderboard/api.ts";
 import { LeaderboardStore } from "./leaderboard/store.ts";
 import { loadCatalogSong, type RoomSong } from "./rooms/catalog.ts";
 import {
@@ -142,6 +142,20 @@ export class Lobby {
         for (const socket of this.#sockets)
           if (socket.topics.has(topic)) socket.send(text);
       },
+      // The scores live in the Leaderboard object; only this one reaches its
+      // match path, which the public fetch below never routes to.
+      onMatchRuns: (runs) => {
+        leaderboard(env)
+          .fetch(MATCH_RUNS_URL, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(runs),
+          })
+          .then((response) => {
+            if (!response.ok) throw new Error(`status ${response.status}`);
+          })
+          .catch((error) => console.error("match runs not recorded", error));
+      },
     });
   }
 
@@ -176,26 +190,39 @@ export class Lobby {
   }
 }
 
+/** Where the Lobby posts a match's runs; outside /api, so clients can't. */
+const MATCH_RUNS_URL = "https://leaderboard.internal/match-runs";
+const leaderboard = (env: Env) =>
+  env.LEADERBOARD.get(env.LEADERBOARD.idFromName("global"));
+
 /** One instance holds every score in its SQLite storage. */
 export class Leaderboard {
+  readonly #store: LeaderboardStore;
   readonly #api: ReturnType<typeof createLeaderboardApi>;
 
   constructor(state: DurableObjectState, env: Env) {
     const { sql } = state.storage;
+    this.#store = new LeaderboardStore({
+      run: (query, ...params) => {
+        sql.exec(query, ...params).toArray();
+      },
+      all<T>(query: string, ...params: (string | number | null)[]) {
+        return sql.exec(query, ...params).toArray() as T[];
+      },
+    });
     this.#api = createLeaderboardApi({
-      store: new LeaderboardStore({
-        run: (query, ...params) => {
-          sql.exec(query, ...params).toArray();
-        },
-        all<T>(query: string, ...params: (string | number | null)[]) {
-          return sql.exec(query, ...params).toArray() as T[];
-        },
-      }),
+      store: this.#store,
       loadSong: catalogLoader(env),
     });
   }
 
   async fetch(request: Request): Promise<Response> {
+    if (request.url === MATCH_RUNS_URL) {
+      const runs = matchRunsSchema.safeParse(await request.json());
+      if (!runs.success) return new Response(null, { status: 400 });
+      await recordRuns(this.#store, runs.data, Date.now());
+      return new Response(null, { status: 204 });
+    }
     return (await this.#api(request)) ?? new Response(null, { status: 404 });
   }
 }
@@ -207,9 +234,7 @@ export default {
     if (pathname === "/ws")
       return env.LOBBY.get(env.LOBBY.idFromName("lobby")).fetch(request);
     if (pathname.startsWith("/api/leaderboard"))
-      return env.LEADERBOARD.get(env.LEADERBOARD.idFromName("global")).fetch(
-        request,
-      );
+      return leaderboard(env).fetch(request);
     if (pathname.startsWith("/api/"))
       return new Response(null, { status: 404 });
     return env.ASSETS.fetch(request);

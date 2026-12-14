@@ -37,6 +37,8 @@ export type NetEvents = {
 };
 export interface NetClientOptions {
   readonly name: string;
+  /** The leaderboard token; matches on catalog songs count on its boards. */
+  readonly player?: string;
   readonly url?: string;
   readonly tokenStorage?: StoragePort;
   readonly now?: () => number;
@@ -85,6 +87,7 @@ export class NetClient {
   private active = false;
   private incompatible = false;
   private name: string;
+  private readonly player: string | undefined;
   private roomState: RoomState | null = null;
   private startAt: number | null = null;
   private awaitingResume = false;
@@ -108,6 +111,7 @@ export class NetClient {
 
   constructor(options: NetClientOptions) {
     this.name = options.name;
+    this.player = options.player;
     this.url = options.url ?? defaultUrl();
     this.now = options.now ?? (() => performance.now());
     this.clock = new ClockSync(options.timeOrigin);
@@ -250,6 +254,7 @@ export class NetClient {
       name: this.cleanName(),
       engineVersion: ENGINE_VERSION,
       ...(this.token ? { token: this.token } : {}),
+      ...(this.player ? { player: this.player } : {}),
     });
   }
 

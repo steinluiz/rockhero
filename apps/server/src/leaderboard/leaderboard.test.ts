@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import { chartId, normalizeChart } from "@gh/charts";
-import type { Input } from "@gh/engine";
+import { Engine, type Input } from "@gh/engine";
 import type { Leaderboard, RunResult } from "@gh/protocol";
+import type { Room } from "../rooms/actor.ts";
 import type { RoomSong } from "../rooms/catalog.ts";
-import { createLeaderboardApi } from "./api.ts";
+import { createLeaderboardApi, matchRuns, recordRuns } from "./api.ts";
 import { openBunSql } from "./bun-sql.ts";
 import { LeaderboardStore, weekOf } from "./store.ts";
 
@@ -153,4 +154,83 @@ test("rejects forged, stale and unknown runs", async () => {
   expect((await submit(0, 4)).status).toBe(429);
   advance(10_000);
   expect((await submit(0, 4)).status).toBe(200);
+});
+
+/** A finished room on `song`, with each player's replayed stats. */
+function finishedRoom(
+  players: { id: string; name: string; hits: number; quit?: boolean }[],
+  overrides: Partial<Room> = {},
+): Room {
+  return {
+    code: "ABCD",
+    hostId: "1",
+    state: "results",
+    difficulty: "expert",
+    song,
+    match: null,
+    startAt: null,
+    players: players.map(({ id, name, hits, quit = false }) => {
+      const engine = new Engine(chart, { difficulty: "expert" });
+      engine.processUpTo(engine.endTime, taps(hits));
+      return {
+        id,
+        name,
+        presence: { kind: "connected" },
+        ready: false,
+        loaded: true,
+        finished: true,
+        batch: null,
+        stats: engine.stats,
+        quit,
+        watermark: 0,
+        catchUp: null,
+      } as Room["players"][number];
+    }),
+    ...overrides,
+  };
+}
+
+test("a finished match ranks the players who sent a token and played it out", async () => {
+  const room = finishedRoom([
+    { id: "1", name: "  Host  ", hits: 3 },
+    { id: "2", name: "No token", hits: 4 },
+    { id: "3", name: "Quitter", hits: 4, quit: true },
+    { id: "4", name: "Silent", hits: 0 },
+    { id: "5", name: "Guest", hits: 4 },
+  ]);
+  const [first, second, third] = tokens as [string, string, string];
+  const tokenOf = new Map([
+    ["1", first],
+    ["3", second],
+    ["4", third],
+    ["5", third],
+  ]);
+  const runs = matchRuns(room, (id) => tokenOf.get(id));
+  expect(runs.map(({ name, player }) => [name, player])).toEqual([
+    ["Host", first],
+    ["Guest", third],
+  ]);
+  expect(runs[1]).toMatchObject({ songId: "song", difficulty: "expert" });
+
+  // Custom songs, and charts the room fell back to, go on no board.
+  const custom = { ...song, song: { ...song.song, custom: true } };
+  expect(matchRuns({ ...room, song: custom }, (id) => tokenOf.get(id))).toEqual(
+    [],
+  );
+  expect(
+    matchRuns({ ...room, difficulty: "easy" }, (id) => tokenOf.get(id)),
+  ).toEqual([]);
+
+  const store = new LeaderboardStore(openBunSql(":memory:"));
+  await recordRuns(store, runs, MONDAY);
+  const board = store.board({
+    period: "week",
+    now: MONDAY,
+    song: { id: "song", difficulty: "expert" },
+  });
+  const [host, guest] = runs;
+  expect(board.entries.map(({ name, score }) => ({ name, score }))).toEqual([
+    { name: "Guest", score: guest?.score ?? 0 },
+    { name: "Host", score: host?.score ?? 0 },
+  ]);
 });

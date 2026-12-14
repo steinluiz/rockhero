@@ -62,7 +62,13 @@ export function useMultiplayer(
   runtime: Runtime | null,
   show: Dispatch<SetStateAction<Screen>>,
 ) {
-  const [net] = useState(() => new NetClient({ name: getSettings().mpName }));
+  const [net] = useState(
+    () =>
+      new NetClient({
+        name: getSettings().mpName,
+        player: getSettings().playerToken,
+      }),
+  );
   const [room, setRoom] = useState<RoomState | null>(null);
   const [status, setStatus] = useState<Status>({
     message: invitation ? inviteStatus(invitation) : "",

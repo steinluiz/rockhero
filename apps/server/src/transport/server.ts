@@ -1,6 +1,6 @@
 import { MAX_MESSAGE_BYTES } from "@gh/protocol";
 import { serverBusy } from "../../../server-messages.ts";
-import { createLeaderboardApi } from "../leaderboard/api.ts";
+import { createLeaderboardApi, recordRuns } from "../leaderboard/api.ts";
 import { openBunSql } from "../leaderboard/bun-sql.ts";
 import { LeaderboardStore } from "../leaderboard/store.ts";
 import { loadCatalog, loadCatalogSong } from "../rooms/catalog.ts";
@@ -88,14 +88,15 @@ export async function startServer(options: ServerOptions = {}) {
       catalog.set(entry.id, await loadCatalogSong(entry, readAsset));
     },
   });
-  const leaderboard = createLeaderboardApi({
-    store: new LeaderboardStore(
-      openBunSql(
-        options.leaderboardDb ??
-          (Bun.env.GH_LEADERBOARD_DB ||
-            Bun.fileURLToPath(new URL("data/leaderboard.sqlite", appRoot))),
-      ),
+  const scores = new LeaderboardStore(
+    openBunSql(
+      options.leaderboardDb ??
+        (Bun.env.GH_LEADERBOARD_DB ||
+          Bun.fileURLToPath(new URL("data/leaderboard.sqlite", appRoot))),
     ),
+  );
+  const leaderboard = createLeaderboardApi({
+    store: scores,
     loadSong: async (id) => catalog.get(id),
     ...(options.leaderboardSubmitIntervalMs !== undefined
       ? { submitIntervalMs: options.leaderboardSubmitIntervalMs }
@@ -105,6 +106,11 @@ export async function startServer(options: ServerOptions = {}) {
     limits,
     loadSong: (id) => catalog.get(id),
     publish: (topic, text) => server.publish(topic, text),
+    onMatchRuns: (runs) => {
+      recordRuns(scores, runs, Date.now()).catch((error) =>
+        console.error("match runs not recorded", error),
+      );
+    },
   });
 
   const server = Bun.serve<Connection>({

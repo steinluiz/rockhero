@@ -288,6 +288,8 @@ test("retryable inputs preserve the seat and terminal rejection still reaches re
     final: true,
   });
   expect(complete.room.state).toBe("results");
+  // The hub reads the finished room to rank it.
+  expect(complete.effects).toContainEqual({ type: "recordResults" });
   expect(
     complete.effects.find(
       (effect) =>

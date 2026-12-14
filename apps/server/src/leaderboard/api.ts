@@ -6,9 +6,12 @@ import {
   difficultySchema,
   leaderboardPeriodSchema,
   MAX_RUN_BYTES,
+  type MatchRun,
+  matchRunSchema,
   type RunResult,
   runSubmissionSchema,
 } from "@gh/protocol";
+import type { Room } from "../rooms/actor.ts";
 import type { RoomSong } from "../rooms/catalog.ts";
 import { type LeaderboardStore, playerId, publicTag } from "./store.ts";
 
@@ -127,4 +130,41 @@ export function createLeaderboardApi({
     }
     return null;
   };
+}
+
+/**
+ * The runs of a finished match that count on the leaderboard: catalog songs
+ * only, players who sent a leaderboard token, played to the end and scored.
+ */
+export function matchRuns(
+  room: Room,
+  playerOf: (id: string) => string | undefined,
+): MatchRun[] {
+  const { song, difficulty } = room;
+  // A room falls back to another chart when the song lacks its difficulty;
+  // that score belongs on no board.
+  if (!song || song.song.custom || !song.charts[difficulty]) return [];
+  return room.players.flatMap(({ id, name, stats, quit }) => {
+    if (quit || !stats || stats.hits === 0) return [];
+    const run = matchRunSchema.safeParse({
+      player: playerOf(id),
+      name: name.trim().slice(0, 20),
+      songId: song.song.id,
+      difficulty,
+      score: stats.score,
+      accuracy: stats.accuracy,
+      maxCombo: stats.maxCombo,
+    });
+    return run.success ? [run.data] : [];
+  });
+}
+
+/** Saves runs the server scored itself, such as a match's. */
+export async function recordRuns(
+  store: LeaderboardStore,
+  runs: readonly MatchRun[],
+  at: number,
+): Promise<void> {
+  for (const { player, ...run } of runs)
+    store.submit({ ...run, player: await playerId(player), at });
 }
